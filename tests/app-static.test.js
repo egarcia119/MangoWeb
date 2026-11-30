@@ -64,5 +64,5 @@ test("los estilos no dependen de fuentes descargadas desde terceros", () => {
 test("el Service Worker solo elimina cachés identificadas como Mango", () => {
   const worker = read("service-worker.js");
   assert.ok(worker.includes('key.startsWith("mangoweb-")'));
-  assert.ok(worker.includes('LEGACY_CACHES = ["mango-shell-v2"]'));
+  assert.ok(worker.includes('LEGACY_CACHES = ["mango-shell-v2", "mangoweb-shell-v3"]'));
 });
