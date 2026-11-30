@@ -1,5 +1,5 @@
 const CACHE = "mango-shell-v2";
-const FILES = ["./","./index.html","./manifest.json","./css/styles.css","./js/app.js","./js/database.js","./assets/icon.svg","./assets/icon-192.png","./assets/icon-512.png"];
+const FILES = ["./","./index.html","./manifest.json","./css/styles.css","./js/app.js","./js/database.js","./js/dates.js","./assets/icon.svg","./assets/icon-192.png","./assets/icon-512.png"];
 
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
