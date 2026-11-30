@@ -4,6 +4,8 @@ import { IDBFactory } from "fake-indexeddb";
 globalThis.window = globalThis;
 globalThis.indexedDB = new IDBFactory();
 
+const { clampDueDate } = await import("../js/dates.js");
+
 const {
   addRecord,
   getAllRecords,
