@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright";
 
 const baseUrl = process.env.MANGO_TEST_URL || "http://127.0.0.1:4173/";
@@ -158,6 +158,95 @@ try {
   await page.getByRole("button", { name: "Exportar copia JSON" }).click();
   const download = await downloadPromise;
   assert.match(download.suggestedFilename(), /^mango-respaldo-.*\.json$/);
+  await download.saveAs("artifacts/mango-respaldo-prueba.json");
+  const exportedBackup = JSON.parse(readFileSync("artifacts/mango-respaldo-prueba.json", "utf8"));
+  assert.equal(exportedBackup.format, "mango-backup");
+  assert.equal(exportedBackup.version, 1);
+  for (const store of ["gastos", "ingresos", "recurrentes", "pendientes"]) {
+    assert.ok(Array.isArray(exportedBackup.stores[store]), `El respaldo debe incluir la lista ${store}.`);
+  }
+
+  // Incorporar registros nuevos en las cuatro tablas y omitir IDs ya existentes.
+  const mergeBackup = structuredClone(exportedBackup);
+  assert.ok(mergeBackup.stores.gastos.length > 0, "El respaldo de prueba debe contener al menos un gasto.");
+  mergeBackup.stores.gastos[0].descripcion = "Este registro existente no debe sobrescribirse";
+  const period = date.slice(0, 7);
+  const createdAt = new Date().toISOString();
+  mergeBackup.stores.gastos.push({
+    id: "merge-expense-test",
+    fecha: date,
+    importe: 4567.89,
+    categoria: "Víveres",
+    subcategoria: "",
+    descripcion: 'Importado, "extra"; lote',
+    creadoEn: createdAt
+  });
+  mergeBackup.stores.ingresos.push({
+    id: "merge-income-test",
+    fecha: date,
+    importe: 98000,
+    categoria: "Otros",
+    subcategoria: "",
+    descripcion: "Ingreso incorporado",
+    creadoEn: createdAt
+  });
+  mergeBackup.stores.recurrentes.push({
+    id: "merge-recurrent-test",
+    nombre: "Expensa importada",
+    tipoImporte: "fijo",
+    importe: 42000,
+    diaVencimiento: 15,
+    categoria: "Servicios",
+    subcategoria: "",
+    descripcion: "",
+    activo: true,
+    activoDesde: period,
+    creadoEn: createdAt
+  });
+  mergeBackup.stores.pendientes.push({
+    id: `merge-recurrent-test::${period}`,
+    recurrenteId: "merge-recurrent-test",
+    periodo: period,
+    nombre: "Expensa importada",
+    categoria: "Servicios",
+    subcategoria: "",
+    descripcion: "",
+    tipoImporte: "fijo",
+    importe: 42000,
+    importePrevisto: 42000,
+    vencimiento: date,
+    estado: "pendiente",
+    creadoEn: createdAt
+  });
+
+  const mergeFile = {
+    name: "mango-incorporar-prueba.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(mergeBackup))
+  };
+  const importFile = page.locator('#backup-import-form [name="archivo"]');
+  await importFile.setInputFiles(mergeFile);
+  await page.locator('#backup-import-form [name="modo"]').selectOption("merge");
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Procesar copia" }).click();
+  await page.getByText("Incorporación finalizada: 4 registros nuevos.", { exact: true }).waitFor();
+
+  // Repetir la incorporación no debe crear duplicados ni sobrescribir el registro existente.
+  await importFile.setInputFiles(mergeFile);
+  await page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Procesar copia" }).click();
+  await page.getByText("Incorporación finalizada: 0 registros nuevos.", { exact: true }).waitFor();
+
+  // El CSV debe conservar BOM, separadores y escape de comillas.
+  const csvDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exportar movimientos CSV" }).click();
+  const csvDownload = await csvDownloadPromise;
+  assert.match(csvDownload.suggestedFilename(), /^mango-movimientos-.*\.csv$/);
+  await csvDownload.saveAs("artifacts/mango-movimientos-prueba.csv");
+  const csv = readFileSync("artifacts/mango-movimientos-prueba.csv", "utf8");
+  assert.ok(csv.startsWith("\uFEFF"), "El CSV debe incluir BOM para compatibilidad con Excel.");
+  assert.ok(csv.includes('"Tipo";"Fecha";"Importe";"Categoría";"Subcategoría";"Descripción"'));
+  assert.ok(csv.includes('"Importado, ""extra""; lote"'), "El CSV debe escapar comillas y conservar separadores dentro de campos.");
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "¿Cómo viene el bolsillo?" }).waitFor();
@@ -172,6 +261,56 @@ try {
   await page.getByRole("button", { name: "Gastos" }).click();
   await page.getByRole("heading", { name: "Gastos", exact: true, level: 1 }).waitFor();
   await context.setOffline(false);
+
+  // Restaurar una copia reemplaza todas las colecciones de datos locales.
+  await page.getByRole("button", { name: "Configuración y respaldos" }).click();
+  await page.getByRole("heading", { name: "Configuración y respaldos", level: 1 }).waitFor();
+  const restoreBackup = {
+    format: "mango-backup",
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    stores: {
+      gastos: [{
+        id: "restore-expense-test",
+        fecha: date,
+        importe: 999.99,
+        categoria: "Hogar",
+        subcategoria: "",
+        descripcion: "Movimiento restaurado",
+        creadoEn: new Date().toISOString()
+      }],
+      ingresos: [{
+        id: "restore-income-test",
+        fecha: date,
+        importe: 125000,
+        categoria: "Otros",
+        subcategoria: "",
+        descripcion: "Ingreso restaurado",
+        creadoEn: new Date().toISOString()
+      }],
+      recurrentes: [],
+      pendientes: []
+    }
+  };
+  await page.locator('#backup-import-form [name="archivo"]').setInputFiles({
+    name: "mango-restaurar-prueba.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(restoreBackup))
+  });
+  await page.locator('#backup-import-form [name="modo"]').selectOption("replace");
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Procesar copia" }).click();
+  await page.getByText("Copia restaurada correctamente.", { exact: true }).waitFor();
+  await page.locator(".backup-counts").getByText("gastos: 1 · ingresos: 1 · recurrentes: 0 · pendientes: 0", { exact: true }).waitFor();
+
+  await page.getByRole("button", { name: "Inicio" }).click();
+  await page.getByRole("heading", { name: "¿Cómo viene el bolsillo?", level: 1 }).waitFor();
+  await page.getByRole("button", { name: "Ver todos" }).click();
+  await page.getByRole("heading", { name: "Todos los movimientos" }).waitFor();
+  assert.equal(await page.getByText("Movimiento restaurado", { exact: true }).count(), 1);
+  assert.equal(await page.getByText("Ingreso restaurado", { exact: true }).count(), 1);
+  assert.equal(await page.getByText("Materiales de prueba", { exact: true }).count(), 0);
+  assert.equal(await page.getByText("Movimiento incorporado", { exact: true }).count(), 0);
 
   assert.deepEqual(pageErrors, [], `Errores JavaScript en la página: ${pageErrors.join("; ")}`);
   console.log("Prueba de navegador completada: navegación, movimientos, historial, recurrentes, resumen, respaldo, persistencia y modo sin conexión.");
