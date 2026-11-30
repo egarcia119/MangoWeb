@@ -1,0 +1,39 @@
+name: Validate Mango Web
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --input-type=module --check < js/app.js
+          node --input-type=module --check < js/database.js
+          node --check service-worker.js
+      - name: Validate manifest and local file references
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, existsSync } from 'node:fs';
+          const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
+          if (manifest.name !== 'Mango — Finanzas personales') throw new Error('Unexpected application name');
+          const html = readFileSync('index.html', 'utf8');
+          const refs = [...html.matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map(match => match[1]).filter(path => path.length);
+          for (const path of refs) {
+            if (!existsSync(path)) throw new Error(`Missing local file: ${path}`);
+          }
+          console.log('Manifest and local references are valid.');
+          NODE
