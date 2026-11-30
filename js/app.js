@@ -697,7 +697,7 @@ async function createRecurrent(form, isEdit = false) {
     tipoImporte: type,
     importe: type === "fijo" ? Math.round(value * 100) / 100 : null,
     diaVencimiento: day,
-    categoria,
+    categoria: category,
     subcategoria: category === "Obra" ? subcategory : "",
     descripcion: String(data.get("descripcion") || "").trim(),
     activo: oldRecord ? oldRecord.activo : true,
