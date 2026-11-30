@@ -32,8 +32,12 @@ try {
 
   assert.equal((await page.locator(".metric-value").first().textContent()).trim(), "••••••");
   await page.getByRole("button", { name: "Mostrar importes" }).click();
-  assert.notEqual((await page.locator(".metric-value").first().textContent()).trim(), "••••••");
+  await page.waitForFunction(() => {
+    const value = document.querySelector(".metric-value")?.textContent?.trim();
+    return Boolean(value && value !== "••••••");
+  });
   await page.getByRole("button", { name: "Ocultar importes" }).click();
+  await page.waitForFunction(() => document.querySelector(".metric-value")?.textContent?.trim() === "••••••");
 
   const date = await currentDate();
 
