@@ -1,0 +1,35 @@
+name: Validación de Mango Web
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verificar sintaxis JavaScript
+        run: |
+          node --check js/app.js
+          node --check js/database.js
+          node --check js/dates.js
+          node --check service-worker.js
+      - name: Verificar archivos requeridos por la PWA
+        run: |
+          test -f index.html
+          test -f manifest.json
+          test -f service-worker.js
+          test -f css/styles.css
+          test -f js/app.js
+          test -f js/database.js
+          test -f js/dates.js
+          test -f assets/icon-192.png
+          test -f assets/icon-512.png
