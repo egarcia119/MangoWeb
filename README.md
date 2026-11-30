@@ -48,7 +48,7 @@ El flujo de GitHub Actions está configurado para ejecutar Node.js 22 y comproba
 - Pruebas con Chromium de navegación, alta de gastos e ingresos, historial unificado, edición, pagos recurrentes, resumen mensual, exportación JSON, persistencia al recargar y navegación sin conexión.
 - Capturas de la pantalla inicial en escritorio y celular, guardadas como artefacto de la ejecución.
 
-El flujo está configurado, pero el resultado debe confirmarse en la pestaña Actions del repositorio. Las pruebas de navegador son una comprobación automatizada; todavía falta una revisión visual humana y comprobar manualmente los casos de restauración e incorporación de copias JSON y la exportación CSV.
+El flujo de navegador automatizado también comprueba la exportación JSON, la incorporación sin duplicados, la exportación CSV (incluido el escape de comillas) y la restauración completa de una copia. Las capturas de escritorio y celular se guardan como artefacto de cada ejecución. Las pruebas no sustituyen una comprobación en dispositivos físicos ni una revisión de compatibilidad específica de iOS y Android.
 
 ## Estado del desarrollo
 
@@ -57,4 +57,10 @@ Las funciones principales están incorporadas. Se agregó un historial unificado
 GitHub Pages todavía no está habilitado. No se considera lista para uso cotidiano hasta verificar el resultado de las pruebas, revisar las capturas y completar los casos manuales pendientes.
 ## Publicación
 
-La aplicación se publicará mediante GitHub Pages una vez finalizadas las verificaciones.
+El sitio se sirve con GitHub Pages desde la raíz del repositorio. El workflow `.github/workflows/deploy-pages.yml` publica automáticamente cada actualización de la rama `main`.
+
+URL pública: https://egarcia119.github.io/MangoWeb/
+
+Para usarla, abrí la URL en el navegador. En dispositivos compatibles, usá la opción del navegador para instalar o agregar Mango a la pantalla de inicio. La primera apertura requiere conexión; luego el Service Worker conserva los recursos de la aplicación para el uso sin conexión.
+
+Los movimientos y respaldos siguen siendo locales al navegador/dispositivo. Publicar la aplicación no habilita sincronización entre dispositivos ni envía información financiera a GitHub Pages.
