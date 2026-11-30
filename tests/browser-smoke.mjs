@@ -20,13 +20,23 @@ async function currentDate() {
 
 try {
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Hola, ¿cómo vienen esos mangos?" }).waitFor();
+  await page.getByRole("heading", { name: "¿Cómo viene el bolsillo?" }).waitFor();
+  assert.equal((await page.locator(".eyebrow").textContent()).trim(), "CON LA PLATA EN ORDEN");
+  assert.equal((await page.locator(".subtitle").textContent()).trim(), "Un vistazo al balance del mes.");
+  assert.equal(
+    (await page.locator(".month-display").textContent()).trim(),
+    await page.locator("#month-picker").evaluate(input => {
+      const [year, month] = input.value.split("-").map(Number);
+      const label = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1));
+      return label.replace(/^\\p{L}/u, letter => letter.toLocaleUpperCase("es-AR"));
+    })
+  );
   await page.screenshot({ path: "artifacts/mango-desktop.png", fullPage: true });
 
   const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
   const mobilePage = await mobileContext.newPage();
   await mobilePage.goto(baseUrl, { waitUntil: "domcontentloaded" });
-  await mobilePage.getByRole("heading", { name: "Hola, ¿cómo vienen esos mangos?" }).waitFor();
+  await mobilePage.getByRole("heading", { name: "¿Cómo viene el bolsillo?" }).waitFor();
   await mobilePage.screenshot({ path: "artifacts/mango-mobile.png", fullPage: true });
   await mobileContext.close();
 
@@ -48,7 +58,7 @@ try {
   await page.locator('#movement-form [name="importe"]').fill("250000");
   await page.locator('#movement-form [name="categoria"]').selectOption("Sueldo");
   await page.locator('#movement-form [name="descripcion"]').fill("Ingreso de prueba");
-  await page.getByRole("button", { name: "Guardar ingreso" }).click();
+  await page.getByRole("button", { name: "Anotar ingreso" }).click();
   await page.getByText("Ingreso de prueba", { exact: true }).waitFor();
 
   // Registrar un gasto de Obra y exigir su subcategoría.
@@ -59,7 +69,7 @@ try {
   await page.locator('#movement-form [name="categoria"]').selectOption("Obra");
   await page.locator('#movement-form [name="subcategoria"]').selectOption("Corralón");
   await page.locator('#movement-form [name="descripcion"]').fill("Materiales de prueba");
-  await page.getByRole("button", { name: "Guardar gasto" }).click();
+  await page.getByRole("button", { name: "Anotar gasto" }).click();
   await page.waitForTimeout(600);
   const expenseSaved = await page.getByText("Materiales de prueba", { exact: true }).count();
   if (!expenseSaved) {
@@ -82,7 +92,7 @@ try {
 
   // El acceso desde Inicio debe mostrar ingresos y gastos juntos.
   await page.getByRole("button", { name: "Inicio" }).click();
-  await page.getByRole("heading", { name: "Hola, ¿cómo vienen esos mangos?", level: 1 }).waitFor();
+  await page.getByRole("heading", { name: "¿Cómo viene el bolsillo?", level: 1 }).waitFor();
   await page.getByRole("button", { name: "Ver todos" }).click();
   await page.getByRole("heading", { name: "Todos los movimientos" }).waitFor();
   assert.equal(await page.getByText("Ingreso de prueba", { exact: true }).count(), 1);
@@ -149,7 +159,7 @@ try {
   assert.match(download.suggestedFilename(), /^mango-respaldo-.*\.json$/);
 
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Hola, ¿cómo vienen esos mangos?" }).waitFor();
+  await page.getByRole("heading", { name: "¿Cómo viene el bolsillo?" }).waitFor();
   await page.getByText("Internet de prueba", { exact: true }).waitFor();
 
   // Verificar el controlador del Service Worker y la navegación sin conexión.
@@ -157,7 +167,7 @@ try {
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await context.setOffline(true);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Hola, ¿cómo vienen esos mangos?" }).waitFor();
+  await page.getByRole("heading", { name: "¿Cómo viene el bolsillo?" }).waitFor();
   await page.getByRole("button", { name: "Gastos" }).click();
   await page.getByRole("heading", { name: "Gastos", exact: true, level: 1 }).waitFor();
   await context.setOffline(false);
