@@ -30,6 +30,11 @@ try {
   await mobilePage.screenshot({ path: "artifacts/mango-mobile.png", fullPage: true });
   await mobileContext.close();
 
+  assert.equal((await page.locator(".metric-value").first().textContent()).trim(), "••••••");
+  await page.getByRole("button", { name: "Mostrar importes" }).click();
+  assert.notEqual((await page.locator(".metric-value").first().textContent()).trim(), "••••••");
+  await page.getByRole("button", { name: "Ocultar importes" }).click();
+
   const date = await currentDate();
 
   // Registrar un ingreso.
@@ -67,6 +72,11 @@ try {
   await page.locator('#edit-movement-form [name="descripcion"]').fill("Ingreso de prueba editado");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await page.getByText("Ingreso de prueba editado", { exact: true }).waitFor();
+
+  page.once("dialog", dialog => dialog.accept());
+  const editedIncomeRow = page.locator(".movement-row").filter({ hasText: "Ingreso de prueba editado" });
+  await editedIncomeRow.getByRole("button", { name: "Eliminar" }).click();
+  await page.getByText("Ingreso de prueba editado", { exact: true }).waitFor({ state: "detached" });
 
   // Crear y pagar un gasto recurrente fijo.
   await page.getByRole("button", { name: "Recurrentes" }).click();
