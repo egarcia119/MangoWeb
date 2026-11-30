@@ -614,12 +614,20 @@ async function importBackup(form) {
 
   if (mode === "replace") {
     const confirmed = window.confirm("Esto va a reemplazar todos los gastos, ingresos, recurrentes y pendientes guardados en este dispositivo. ¿Continuar?");
-    if (!confirmed) return;
+    if (!confirmed) {
+      const button = form.querySelector('button[type="submit"]');
+      if (button) button.disabled = false;
+      return;
+    }
     await replaceAllData(stores);
     toastMessage("Copia restaurada correctamente.");
   } else {
     const confirmed = window.confirm("Se van a incorporar los registros con identificadores nuevos. Los que ya existen no se duplicarán. ¿Continuar?");
-    if (!confirmed) return;
+    if (!confirmed) {
+      const button = form.querySelector('button[type="submit"]');
+      if (button) button.disabled = false;
+      return;
+    }
     const added = await mergeAllData(stores);
     const count = STORES.reduce((sum, name) => sum + added[name], 0);
     toastMessage(`Incorporación finalizada: ${count} registros nuevos.`);
@@ -713,6 +721,7 @@ async function handleAction(button) {
     toastMessage("Configuración recurrente eliminada.");
     await render();
   } else if (action === "pay-pending") {
+    state.view = "recurrentes";
     state.payingPendingId = id;
     state.editingRecurrentId = null;
     await render();
