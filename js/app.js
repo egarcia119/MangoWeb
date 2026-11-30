@@ -170,7 +170,7 @@ function editMovementForm(item) {
 function pendingRow(pending, compact = false) {
   const title = pending.nombre || pending.descripcion || pending.categoria || "Pago recurrente";
   const detail = `Vence ${dateText(pending.vencimiento)} · ${pending.estado === "pagado" ? "Pagado" : "Pendiente"}`;
-  const value = pending.estado === "pagado" ? money(pending.importe) : (pending.importe == null ? "A completar" : money(pending.importe));
+  const value = state.showAmounts ? (pending.importe == null ? "A completar" : money(pending.importe)) : "••••••";
   return `<div class="movement-row">
     <div class="movement-main"><div class="movement-title">${escapeHtml(title)}</div><div class="movement-meta">${escapeHtml(detail)}</div></div>
     <div class="movement-right">
@@ -321,7 +321,7 @@ function recurrentRow(item) {
       <div class="movement-meta">${escapeHtml(item.categoria)}${item.subcategoria ? " · " + escapeHtml(item.subcategoria) : ""} · Vence el día ${item.diaVencimiento} · ${item.tipoImporte === "fijo" ? "Fijo" : "Variable"} · ${item.activo ? "Activo" : "Inactivo"}</div>
     </div>
     <div class="movement-right">
-      <div class="movement-amount">${item.tipoImporte === "fijo" ? money(item.importe) : "Variable"}</div>
+      <div class="movement-amount">${state.showAmounts ? (item.tipoImporte === "fijo" ? money(item.importe) : "Variable") : "••••••"}</div>
       <div class="row-actions">
         <button class="text-button" type="button" data-action="edit-recurrent" data-id="${escapeHtml(item.id)}">Editar</button>
         <button class="text-button" type="button" data-action="toggle-recurrent" data-id="${escapeHtml(item.id)}">${item.activo ? "Desactivar" : "Activar"}</button>
@@ -381,7 +381,7 @@ function breakdownRows(entries, total) {
     const percent = total > 0 ? (entry.total / total) * 100 : 0;
     const width = max > 0 ? (entry.total / max) * 100 : 0;
     return `<div class="breakdown-row">
-      <div class="breakdown-label"><span>${escapeHtml(entry.label)}</span><strong>${money(entry.total)}</strong></div>
+      <div class="breakdown-label"><span>${escapeHtml(entry.label)}</span><strong>${amount(entry.total)}</strong></div>
       <div class="bar-track"><div class="bar-fill" style="width:${Math.max(0, Math.min(width, 100))}%"></div></div>
       <div class="breakdown-percent">${percent.toLocaleString("es-AR", { maximumFractionDigits: 1 })}% del total</div>
     </div>`;
