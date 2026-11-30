@@ -37,7 +37,11 @@ h2 { margin-bottom:13px; font:700 17px "Segoe UI",system-ui,sans-serif; }
 .panel { padding:20px; margin-bottom:16px; }
 .month-row,.section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; }
 .month-control { display:flex; align-items:center; gap:9px; color:var(--muted); font-size:13px; }
-.month-control input { width:145px; border:1px solid var(--line); border-radius:9px; padding:8px 10px; background:#fff; color:var(--ink); }
+.month-picker-wrap { position:relative; min-width:170px; }
+.month-display { display:block; min-width:170px; padding:8px 30px 8px 10px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); font-size:13px; }
+.month-picker-wrap input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+.month-picker-wrap:focus-within .month-display { outline:2px solid var(--violet); outline-offset:2px; }
+.month-picker-wrap::after { content:"▾"; position:absolute; top:50%; right:10px; transform:translateY(-50%); color:var(--muted); font-size:12px; pointer-events:none; }
 .amount-toggle,.text-button { border:0; padding:6px 0; background:transparent; color:var(--violet); font-size:13px; font-weight:700; }
 .metrics-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; margin-bottom:17px; }
 .metric-card { min-height:115px; padding:17px 18px; }
