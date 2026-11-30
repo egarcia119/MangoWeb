@@ -23,6 +23,7 @@ jobs:
         run: |
           node --input-type=module --check < js/app.js
           node --input-type=module --check < js/database.js
+          node --input-type=module --check < js/dates.js
           node --check service-worker.js
       - name: Test IndexedDB transactions and backup operations
         run: |
