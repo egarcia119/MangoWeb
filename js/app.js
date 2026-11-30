@@ -189,6 +189,8 @@ async function ensurePendingForMonth(period) {
 
   for (const recurrent of recurrents) {
     if (!recurrent.activo) continue;
+    const activeFrom = recurrent.activoDesde || recurrent.creadoEn?.slice(0, 7);
+    if (activeFrom && period < activeFrom) continue;
     const id = `${recurrent.id}::${period}`;
     if (existingIds.has(id)) continue;
 
@@ -699,6 +701,7 @@ async function createRecurrent(form, isEdit = false) {
     subcategoria: category === "Obra" ? subcategory : "",
     descripcion: String(data.get("descripcion") || "").trim(),
     activo: oldRecord ? oldRecord.activo : true,
+    activoDesde: oldRecord?.activoDesde || oldRecord?.creadoEn?.slice(0, 7) || currentMonth(),
     creadoEn: oldRecord?.creadoEn || new Date().toISOString(),
     actualizadoEn: isEdit ? new Date().toISOString() : undefined
   };
@@ -749,7 +752,12 @@ async function handleAction(button) {
     const all = await getAllRecords("recurrentes");
     const item = all.find(record => record.id === id);
     if (!item) throw new Error("No encontramos el gasto recurrente.");
-    await updateRecord("recurrentes", { ...item, activo: !item.activo, actualizadoEn: new Date().toISOString() });
+    await updateRecord("recurrentes", {
+      ...item,
+      activo: !item.activo,
+      activoDesde: item.activo ? (item.activoDesde || item.creadoEn?.slice(0, 7) || currentMonth()) : currentMonth(),
+      actualizadoEn: new Date().toISOString()
+    });
     toastMessage(item.activo ? "Gasto recurrente desactivado." : "Gasto recurrente activado.");
     await render();
   } else if (action === "delete-recurrent") {
