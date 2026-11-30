@@ -601,6 +601,7 @@ function validateBackup(parsed) {
   if (!parsed || parsed.format !== "mango-backup" || parsed.version !== 1 || !parsed.stores) {
     throw new Error("El archivo no es una copia válida de Mango o tiene una versión no compatible.");
   }
+  const validPeriod = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value || "");
   const validDate = value => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
     const [year, month, day] = value.split("-").map(Number);
@@ -623,11 +624,12 @@ function validateBackup(parsed) {
         if (typeof record.nombre !== "string" || !["fijo", "variable"].includes(record.tipoImporte) ||
             !Number.isInteger(Number(record.diaVencimiento)) || Number(record.diaVencimiento) < 1 ||
             Number(record.diaVencimiento) > 31 || typeof record.categoria !== "string" || typeof record.activo !== "boolean" ||
+            (record.activoDesde != null && !validPeriod(record.activoDesde)) ||
             (record.tipoImporte === "fijo" && (!Number.isFinite(Number(record.importe)) || Number(record.importe) <= 0))) {
           throw new Error("Hay una configuración recurrente con datos inválidos.");
         }
       } else if (name === "pendientes") {
-        if (!/^\d{4}-\d{2}$/.test(record.periodo || "") || !validDate(record.vencimiento) ||
+        if (!validPeriod(record.periodo) || !validDate(record.vencimiento) ||
             !["pendiente", "pagado"].includes(record.estado) || typeof record.recurrenteId !== "string" ||
             (record.importe != null && (!Number.isFinite(Number(record.importe)) || Number(record.importe) <= 0))) {
           throw new Error("Hay un pago pendiente con datos inválidos.");
