@@ -23,5 +23,30 @@ jobs:
           node --check js/database.js
           node --check js/dates.js
           node --check service-worker.js
-      - name: Ejecutar pruebas automatizadas
+          node --check tests/browser-smoke.mjs
+      - name: Ejecutar pruebas de recursos y fechas
         run: npm test
+      - name: Instalar Playwright y Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Iniciar servidor estático
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/mango-http.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/mango-http.log
+          exit 1
+      - name: Probar la aplicación en Chromium
+        run: node tests/browser-smoke.mjs
+      - name: Publicar capturas de escritorio y celular
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mango-capturas-de-prueba
+          path: artifacts/*.png
+          if-no-files-found: warn
