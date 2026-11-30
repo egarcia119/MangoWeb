@@ -73,6 +73,13 @@ function monthText(value) {
   return label.charAt(0).toLocaleUpperCase("es-AR") + label.slice(1);
 }
 
+function monthShortText(value) {
+  const [year, month] = value.split("-").map(Number);
+  const label = new Intl.DateTimeFormat("es-AR", { month: "short" })
+    .format(new Date(year, month - 1, 1)).replace(/\.$/, "").slice(0, 3);
+  return `${label.charAt(0).toLocaleUpperCase("es-AR")}${label.slice(1)} ${year}`;
+}
+
 function heading(kicker, title, subtitle) {
   return `<div class="page-heading"><div><p class="eyebrow">${escapeHtml(kicker)}</p><h1>${escapeHtml(title)}</h1><p class="subtitle">${escapeHtml(subtitle)}</p></div></div>`;
 }
@@ -90,7 +97,7 @@ function toastMessage(message) {
 
 function updateNav() {
   nav.forEach(button => {
-    const active = button.dataset.view === state.view || (state.view === "historial" && button.dataset.view === "gastos");
+    const active = button.dataset.view === state.view;
     button.classList.toggle("is-active", active);
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
@@ -98,8 +105,16 @@ function updateNav() {
   if (settingsButton) settingsButton.setAttribute("aria-current", state.view === "configuracion" ? "page" : "false");
 }
 
+function sortedCategories(categories) {
+  return [...categories].sort((a, b) => {
+    if (a === "Otros") return b === "Otros" ? 0 : 1;
+    if (b === "Otros") return -1;
+    return a.localeCompare(b, "es-AR", { sensitivity: "base" });
+  });
+}
+
 function categoryOptions(categories, selected = "") {
-  return `<option value="">Seleccionar categoría</option>` + categories.map(category =>
+  return `<option value="">Seleccionar categoría</option>` + sortedCategories(categories).map(category =>
     `<option value="${escapeHtml(category)}" ${selected === category ? "selected" : ""}>${escapeHtml(category)}</option>`
   ).join("");
 }
@@ -109,7 +124,7 @@ function subcategoryField(selected = "", visible = false) {
     <label>Subcategoría de Obra</label>
     <select name="subcategoria" ${visible ? "required" : ""}>
       <option value="">Seleccionar subcategoría</option>
-      ${SUBCATEGORIAS_OBRA.map(category => `<option value="${escapeHtml(category)}" ${selected === category ? "selected" : ""}>${escapeHtml(category)}</option>`).join("")}
+      ${sortedCategories(SUBCATEGORIAS_OBRA).map(category => `<option value="${escapeHtml(category)}" ${selected === category ? "selected" : ""}>${escapeHtml(category)}</option>`).join("")}
     </select>
   </div>`;
 }
@@ -124,7 +139,7 @@ function movementRow(item, options = {}) {
       <div class="movement-meta">${dateText(item.fecha)} · ${escapeHtml(details)}</div>
     </div>
     <div class="movement-right">
-      <div class="movement-amount ${item.tipo === "ingreso" ? "income" : ""}">${masked ? "••••••" : sign + money(item.importe)}</div>
+      <div class="movement-amount ${item.tipo === "ingreso" ? "income" : "expense"}">${masked ? "••••••" : sign + money(item.importe)}</div>
       ${actions ? `<div class="row-actions">
         <button class="text-button" type="button" data-action="edit-movement" data-id="${escapeHtml(item.id)}" data-kind="${item.tipo}">Editar</button>
         <button class="text-button danger-text" type="button" data-action="delete-movement" data-id="${escapeHtml(item.id)}" data-kind="${item.tipo}">Eliminar</button>
@@ -227,17 +242,23 @@ async function renderHome() {
   const pending = pendingAll.filter(item => item.periodo === state.month && item.estado === "pendiente")
     .sort((a, b) => a.vencimiento.localeCompare(b.vencimiento));
   const recent = movements.slice(0, 5);
+  const balance = incomes - expenses;
+  const balanceClass = balance > 0 ? "positive" : balance < 0 ? "negative" : "";
 
   screen.innerHTML = `
     ${heading("Con la plata en orden", "¿Cómo viene el bolsillo?", "Un vistazo al balance del mes.")}
     <div class="month-row">
       <div class="month-control"><label for="month-picker">Período</label><div class="month-picker-wrap"><span class="month-display" aria-hidden="true">${escapeHtml(monthText(state.month))}</span><input id="month-picker" type="month" value="${state.month}" aria-label="Cambiar período"></div></div>
-      <button class="amount-toggle" type="button" data-action="toggle-amounts" aria-pressed="${state.showAmounts}">${state.showAmounts ? "Ocultar importes" : "Mostrar importes"}</button>
+      <button class="amount-toggle" type="button" data-action="toggle-amounts" aria-label="${state.showAmounts ? "Ocultar importes" : "Mostrar importes"}" title="${state.showAmounts ? "Ocultar importes" : "Mostrar importes"}" aria-pressed="${state.showAmounts}">
+        ${state.showAmounts
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>'
+          : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A11.3 11.3 0 0 1 12 5c6.4 0 10 7 10 7a15.2 15.2 0 0 1-3.1 3.8M6.2 6.3C3.5 8.1 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"></path></svg>'}
+      </button>
     </div>
     <section class="metrics-grid" aria-label="Balance del período">
-      <article class="metric-card"><span class="metric-label">Ingresos</span><strong class="metric-value">${amount(incomes)}</strong></article>
-      <article class="metric-card"><span class="metric-label">Gastos</span><strong class="metric-value">${amount(expenses)}</strong></article>
-      <article class="metric-card balance"><span class="metric-label">Disponible</span><strong class="metric-value">${amount(incomes - expenses)}</strong></article>
+      <article class="metric-card income"><span class="metric-label">Ingresos</span><strong class="metric-value">${amount(incomes)}</strong></article>
+      <article class="metric-card expense"><span class="metric-label">Gastos</span><strong class="metric-value">${amount(expenses)}</strong></article>
+      <article class="metric-card balance ${balanceClass}"><span class="metric-label">Disponible</span><strong class="metric-value">${amount(balance)}</strong></article>
     </section>
     <div class="quick-actions">
       <button class="button" type="button" data-action="new-expense">+ Anotar gasto</button>
@@ -312,7 +333,7 @@ async function renderMovements(kind) {
   );
 
   screen.innerHTML = `
-    ${heading("Registro", expense ? "Gastos" : "Ingresos", expense ? "Anotá y consultá tus consumos y pagos." : "Registrá y consultá el dinero que entra.")}
+    ${heading("Registro", expense ? "Gastos" : "Ingresos", expense ? "Anotá y consultá tus consumos y pagos." : "Anotá y consultá el dinero que entra.")}
     ${movementForm(kind)}
     <section class="panel">
       <div class="section-heading"><h2>Historial de ${expense ? "gastos" : "ingresos"}</h2><span class="movement-meta">${filtered.length} de ${items.length}</span></div>
@@ -392,7 +413,7 @@ async function renderRecurrentes() {
 
   screen.innerHTML = `
     ${heading("Organización", "Pagos recurrentes", "Configurá los compromisos que se repiten cada mes.")}
-    <div class="month-row"><div class="month-control"><label for="recurrent-month">Período</label><input id="recurrent-month" type="month" value="${state.month}"></div></div>
+    <div class="month-row"><div class="month-control"><label for="recurrent-month">Período</label><div class="month-picker-wrap"><span class="month-display" aria-hidden="true">${escapeHtml(monthShortText(state.month))}</span><input id="recurrent-month" type="month" value="${state.month}" aria-label="Cambiar período"></div></div></div>
     ${currentEdit ? recurrentForm(currentEdit) : recurrentForm()}
     ${currentPay ? pendingPaymentForm(currentPay) : ""}
     <section class="panel">
@@ -430,33 +451,156 @@ function totalsBy(items, key) {
   return [...map.entries()].map(([label, total]) => ({ label, total })).sort((a, b) => b.total - a.total);
 }
 
+const CHART_COLORS = {
+  "Actividades": "#B6A2D4",
+  "Hogar": "#91B3A5",
+  "Obra": "#C58C73",
+  "Ocio": "#A5A5C7",
+  "Ropa": "#D3B47D",
+  "Salud": "#91AFC5",
+  "Servicios": "#C99EAA",
+  "Transporte": "#9DA9B8",
+  "Víveres": "#A4B58C",
+  "Otros": "#B8B1A5"
+};
+const INCOME_CHART_COLOR = "#6F9DB8";
+
+function chartAxisValue(value) {
+  if (!state.showAmounts) return "••••";
+  const compact = new Intl.NumberFormat("es-AR", {
+    notation: "compact",
+    maximumFractionDigits: 1
+  }).format(value);
+  return compact === "0" ? "$0" : `$${compact}`;
+}
+
+function renderAnnualChart(movements, year) {
+  const categories = sortedCategories(GASTOS);
+  const yearly = movements.filter(item => item.fecha?.startsWith(`${year}-`));
+  const expenseByMonth = Array.from({ length: 12 }, () => Object.fromEntries(categories.map(category => [category, 0])));
+  const incomeByMonth = Array(12).fill(0);
+
+  for (const item of yearly) {
+    const monthIndex = Number(item.fecha.slice(5, 7)) - 1;
+    if (monthIndex < 0 || monthIndex > 11) continue;
+    if (item.tipo === "ingreso") incomeByMonth[monthIndex] += Number(item.importe);
+    else if (categories.includes(item.categoria)) expenseByMonth[monthIndex][item.categoria] += Number(item.importe);
+  }
+
+  const expenseTotals = expenseByMonth.map(month => Object.values(month).reduce((sum, value) => sum + value, 0));
+  const maxValue = Math.max(1, ...expenseTotals, ...incomeByMonth) * 1.08;
+  const width = 760;
+  const height = 300;
+  const margin = { top: 18, right: 18, bottom: 42, left: 76 };
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
+  const baseY = margin.top + plotHeight;
+  const groupWidth = plotWidth / 12;
+  const barWidth = Math.min(28, groupWidth * 0.56);
+  const scaleY = value => baseY - (value / maxValue) * plotHeight;
+  const monthLabels = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+  const grid = Array.from({ length: 5 }, (_, index) => {
+    const value = maxValue * index / 4;
+    const y = scaleY(value);
+    return `<line class="chart-gridline" x1="${margin.left}" y1="${y.toFixed(1)}" x2="${(width - margin.right).toFixed(1)}" y2="${y.toFixed(1)}"></line>
+      <text class="chart-axis-label" x="${margin.left - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end">${escapeHtml(chartAxisValue(value))}</text>`;
+  }).join("");
+
+  const bars = expenseByMonth.map((month, monthIndex) => {
+    const x = margin.left + monthIndex * groupWidth + (groupWidth - barWidth) / 2;
+    let y = baseY;
+    return categories.map(category => {
+      const value = month[category];
+      if (!value) return "";
+      const segmentHeight = (value / maxValue) * plotHeight;
+      y -= segmentHeight;
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${Math.max(segmentHeight, 0.8).toFixed(1)}" rx="2" fill="${CHART_COLORS[category]}" aria-label="${escapeHtml(category)}: ${state.showAmounts ? escapeHtml(money(value)) : "importe oculto"}"></rect>`;
+    }).join("");
+  }).join("");
+
+  const incomePoints = incomeByMonth.map((value, index) => ({
+    x: margin.left + index * groupWidth + groupWidth / 2,
+    y: scaleY(value)
+  }));
+  const incomePath = incomePoints.map((point, index) => `${index ? "L" : "M"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
+  const incomeLine = `<path d="${incomePath}" fill="none" stroke="${INCOME_CHART_COLOR}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>${incomePoints.map(point => `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="3.5" fill="#fff" stroke="${INCOME_CHART_COLOR}" stroke-width="2"></circle>`).join("")}`;
+  const labels = monthLabels.map((label, index) =>
+    `<text class="chart-month-label" x="${(margin.left + index * groupWidth + groupWidth / 2).toFixed(1)}" y="${height - 13}" text-anchor="middle">${label}</text>`
+  ).join("");
+
+  const usedCategories = categories.filter(category => expenseByMonth.some(month => month[category] > 0));
+  const legend = [
+    `<span class="chart-legend-item"><i style="--legend-color:${INCOME_CHART_COLOR}"></i>Ingresos</span>`,
+    ...usedCategories.map(category => `<span class="chart-legend-item"><i style="--legend-color:${CHART_COLORS[category]}"></i>${escapeHtml(category)}</span>`)
+  ].join("");
+
+  return `<div class="chart-scroll">
+      <svg class="annual-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Evolución mensual de ingresos y gastos por categoría durante ${year}">
+        ${grid}${bars}${incomeLine}${labels}
+      </svg>
+    </div>
+    <div class="chart-legend">${legend}</div>`;
+}
+
+function renderDonutChart(entries, total) {
+  if (!entries.length || total <= 0) {
+    return empty("Sin gastos para distribuir", "Cuando registres gastos en el período, vas a ver su distribución por categoría.");
+  }
+
+  const radius = 66;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  const slices = entries.map(entry => {
+    const length = circumference * (entry.total / total);
+    const circle = `<circle cx="100" cy="100" r="${radius}" fill="none" stroke="${CHART_COLORS[entry.label] || "#B8B1A5"}" stroke-width="25" stroke-dasharray="${length.toFixed(2)} ${(circumference - length).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"></circle>`;
+    offset += length;
+    return circle;
+  }).join("");
+
+  const rows = entries.map(entry => {
+    const percent = (entry.total / total) * 100;
+    return `<div class="distribution-row">
+      <div class="distribution-row-label"><i style="--legend-color:${CHART_COLORS[entry.label] || "#B8B1A5"}"></i><span>${escapeHtml(entry.label)}</span></div>
+      <strong>${amount(entry.total)}</strong>
+      <span class="distribution-percent">${percent.toLocaleString("es-AR", { maximumFractionDigits: 1 })}%</span>
+    </div>`;
+  }).join("");
+
+  return `<div class="distribution-layout">
+    <svg class="donut-chart" viewBox="0 0 200 200" role="img" aria-label="Distribución de gastos por categoría">
+      <circle cx="100" cy="100" r="${radius}" fill="none" stroke="#eeeaf3" stroke-width="25"></circle>
+      <g transform="rotate(-90 100 100)">${slices}</g>
+      <text class="donut-center-label" x="100" y="94" text-anchor="middle">Gastos</text>
+      <text class="donut-center-value" x="100" y="116" text-anchor="middle">${state.showAmounts ? escapeHtml(money(total)) : "••••••"}</text>
+    </svg>
+    <div class="distribution-legend">${rows}</div>
+  </div>`;
+}
+
 async function renderResumen() {
-  const movements = (await getMovements()).filter(item => item.fecha?.startsWith(state.month));
-  const expenses = movements.filter(item => item.tipo === "gasto");
-  const incomes = movements.filter(item => item.tipo === "ingreso");
+  const movements = await getMovements();
+  const year = state.month.slice(0, 4);
+  const periodMovements = movements.filter(item => item.fecha?.startsWith(state.month));
+  const expenses = periodMovements.filter(item => item.tipo === "gasto");
   const expenseTotal = expenses.reduce((sum, item) => sum + Number(item.importe), 0);
-  const incomeTotal = incomes.reduce((sum, item) => sum + Number(item.importe), 0);
   const workItems = expenses.filter(item => item.categoria === "Obra");
   const workTotal = workItems.reduce((sum, item) => sum + Number(item.importe), 0);
   const expenseGroups = totalsBy(expenses, "categoria");
-  const incomeGroups = totalsBy(incomes, "categoria");
   const workGroups = totalsBy(workItems, "subcategoria");
 
   screen.innerHTML = `
-    ${heading("Análisis", "Resumen mensual", "Ingresos, gastos y distribución por categorías.")}
-    <div class="month-row"><div class="month-control"><label for="summary-month">Período</label><input id="summary-month" type="month" value="${state.month}"></div></div>
-    <section class="metrics-grid" aria-label="Totales del mes">
-      <article class="metric-card"><span class="metric-label">Ingresos</span><strong class="metric-value">${amount(incomeTotal)}</strong></article>
-      <article class="metric-card"><span class="metric-label">Gastos</span><strong class="metric-value">${amount(expenseTotal)}</strong></article>
-      <article class="metric-card balance"><span class="metric-label">Balance</span><strong class="metric-value">${amount(incomeTotal - expenseTotal)}</strong></article>
+    ${heading("Análisis", "Resumen mensual", "Evolución anual y composición de los gastos.")}
+    <div class="month-row">
+      <div class="month-control"><label for="summary-month">Período</label><div class="month-picker-wrap"><span class="month-display" aria-hidden="true">${escapeHtml(monthShortText(state.month))}</span><input id="summary-month" type="month" value="${state.month}" aria-label="Cambiar período"></div></div>
+    </div>
+    <section class="panel chart-panel">
+      <div class="section-heading"><div><h2>Evolución anual</h2><p class="subtitle">Ingresos y gastos de enero a diciembre de ${escapeHtml(year)}.</p></div></div>
+      ${renderAnnualChart(movements, year)}
     </section>
     <section class="panel">
-      <div class="section-heading"><h2>Gastos por categoría</h2><strong class="panel-total">${amount(expenseTotal)}</strong></div>
-      <div class="breakdown-list">${breakdownRows(expenseGroups, expenseTotal)}</div>
-    </section>
-    <section class="panel">
-      <div class="section-heading"><h2>Ingresos por categoría</h2><strong class="panel-total">${amount(incomeTotal)}</strong></div>
-      <div class="breakdown-list">${breakdownRows(incomeGroups, incomeTotal)}</div>
+      <div class="section-heading"><h2>Distribución de gastos</h2><strong class="panel-total">${amount(expenseTotal)}</strong></div>
+      ${renderDonutChart(expenseGroups, expenseTotal)}
     </section>
     <section class="panel">
       <div class="section-heading"><h2>Detalle de Obra</h2><strong class="panel-total">${amount(workTotal)}</strong></div>
