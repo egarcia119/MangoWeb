@@ -76,7 +76,7 @@ function monthText(value) {
 function monthShortText(value) {
   const [year, month] = value.split("-").map(Number);
   const label = new Intl.DateTimeFormat("es-AR", { month: "short" })
-    .format(new Date(year, month - 1, 1)).replace(/\.$/, "");
+    .format(new Date(year, month - 1, 1)).replace(/\.$/, "").slice(0, 3);
   return `${label.charAt(0).toLocaleUpperCase("es-AR")}${label.slice(1)} ${year}`;
 }
 
