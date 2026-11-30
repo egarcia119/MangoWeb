@@ -251,7 +251,7 @@ async function renderHome() {
       <div class="movement-list">${pending.length ? pending.slice(0, 4).map(item => pendingRow(item, true)).join("") : empty("No hay pagos pendientes", "Los pagos pendientes del período aparecen en esta sección.")}</div>
     </section>
     <section class="panel">
-      <div class="section-heading"><h2>Últimos movimientos</h2><button class="text-button" type="button" data-view-link="gastos">Ver historial</button></div>
+      <div class="section-heading"><h2>Últimos movimientos</h2><button class="text-button" type="button" data-view-link="gastos">Ver gastos</button></div>
       <div class="movement-list">${recent.length ? recent.map(item => movementRow(item, { masked: !state.showAmounts })).join("") : empty("Todavía no hay movimientos", "Cuando registres un gasto o ingreso, aparecerá acá.")}</div>
     </section>`;
 }
@@ -260,7 +260,7 @@ function movementList(items, kind) {
   if (!items.length) return empty("No hay movimientos para mostrar", "Probá cambiar los filtros o registrá un movimiento.");
   return items.map(item => {
     if (state.editingMovementId === item.id) return `<div class="edit-record-wrap">${editMovementForm(item)}</div>`;
-    return movementRow(item, { actions: true });
+    return movementRow(item, { actions: true, masked: !state.showAmounts });
   }).join("");
 }
 
@@ -567,6 +567,12 @@ function validateBackup(parsed) {
   if (!parsed || parsed.format !== "mango-backup" || parsed.version !== 1 || !parsed.stores) {
     throw new Error("El archivo no es una copia válida de Mango o tiene una versión no compatible.");
   }
+  const validDate = value => {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value || "")) return false;
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  };
   for (const name of STORES) {
     if (!Array.isArray(parsed.stores[name])) throw new Error(`La copia no contiene una lista válida de ${name}.`);
     const seen = new Set();
@@ -574,6 +580,25 @@ function validateBackup(parsed) {
       if (!record || typeof record.id !== "string" || !record.id.trim()) throw new Error(`Hay un registro sin identificador válido en ${name}.`);
       if (seen.has(record.id)) throw new Error(`Hay identificadores duplicados dentro de ${name}.`);
       seen.add(record.id);
+
+      if (name === "gastos" || name === "ingresos") {
+        if (!validDate(record.fecha) || !Number.isFinite(Number(record.importe)) || Number(record.importe) <= 0 || typeof record.categoria !== "string") {
+          throw new Error(`Hay un movimiento con datos inválidos en ${name}.`);
+        }
+      } else if (name === "recurrentes") {
+        if (typeof record.nombre !== "string" || !["fijo", "variable"].includes(record.tipoImporte) ||
+            !Number.isInteger(Number(record.diaVencimiento)) || Number(record.diaVencimiento) < 1 ||
+            Number(record.diaVencimiento) > 31 || typeof record.categoria !== "string" || typeof record.activo !== "boolean" ||
+            (record.tipoImporte === "fijo" && (!Number.isFinite(Number(record.importe)) || Number(record.importe) <= 0))) {
+          throw new Error("Hay una configuración recurrente con datos inválidos.");
+        }
+      } else if (name === "pendientes") {
+        if (!/^\\d{4}-\\d{2}$/.test(record.periodo || "") || !validDate(record.vencimiento) ||
+            !["pendiente", "pagado"].includes(record.estado) || typeof record.recurrenteId !== "string" ||
+            (record.importe != null && (!Number.isFinite(Number(record.importe)) || Number(record.importe) <= 0))) {
+          throw new Error("Hay un pago pendiente con datos inválidos.");
+        }
+      }
     }
   }
   return parsed.stores;
