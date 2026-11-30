@@ -206,7 +206,8 @@ async function ensurePendingForMonth(period) {
       subcategoria: recurrent.subcategoria || "",
       descripcion: recurrent.descripcion || "",
       tipoImporte: recurrent.tipoImporte,
-      importe: recurrent.tipoImporte === "fijo" ? Number(recurrent.importe) : null,\n      importePrevisto: recurrent.tipoImporte === "fijo" ? Number(recurrent.importe) : null,
+      importe: recurrent.tipoImporte === "fijo" ? Number(recurrent.importe) : null,
+      importePrevisto: recurrent.tipoImporte === "fijo" ? Number(recurrent.importe) : null,
       vencimiento: clampDueDate(period, recurrent.diaVencimiento),
       estado: "pendiente",
       creadoEn: new Date().toISOString()
