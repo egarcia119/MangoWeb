@@ -1,5 +1,5 @@
 import {
-  addRecord, updateRecord, deleteMovement, deleteRecurrent,
+  addRecord, updateRecord, updateMovement, deleteMovement, deleteRecurrent,
   getAllRecords, getAllData, getMovements, payPending,
   replaceAllData, mergeAllData
 } from "./database.js";
@@ -502,6 +502,7 @@ async function saveMovement(form, isEdit = false) {
   if (isEdit && !oldRecord) throw new Error("No encontramos el movimiento que querés editar.");
 
   const record = {
+    ...(oldRecord || {}),
     id: oldRecord?.id || makeId(),
     fecha: String(data.get("fecha")),
     importe: Math.round(value * 100) / 100,
@@ -512,7 +513,7 @@ async function saveMovement(form, isEdit = false) {
     actualizadoEn: isEdit ? new Date().toISOString() : undefined
   };
   await (isEdit
-    ? updateRecord(kind === "gasto" ? "gastos" : "ingresos", record)
+    ? updateMovement(kind === "gasto" ? "gastos" : "ingresos", record)
     : addRecord(kind === "gasto" ? "gastos" : "ingresos", record));
 }
 
