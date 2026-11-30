@@ -471,12 +471,12 @@ function chartAxisValue(value) {
     notation: "compact",
     maximumFractionDigits: 1
   }).format(value);
-  return compact === "0" ? "$0" : \`$\${compact}\`;
+  return compact === "0" ? "$0" : `$${compact}`;
 }
 
 function renderAnnualChart(movements, year) {
   const categories = sortedCategories(GASTOS);
-  const yearly = movements.filter(item => item.fecha?.startsWith(\`\${year}-\`));
+  const yearly = movements.filter(item => item.fecha?.startsWith(`${year}-`));
   const expenseByMonth = Array.from({ length: 12 }, () => Object.fromEntries(categories.map(category => [category, 0])));
   const incomeByMonth = Array(12).fill(0);
 
@@ -503,8 +503,8 @@ function renderAnnualChart(movements, year) {
   const grid = Array.from({ length: 5 }, (_, index) => {
     const value = maxValue * index / 4;
     const y = scaleY(value);
-    return \`<line class="chart-gridline" x1="\${margin.left}" y1="\${y.toFixed(1)}" x2="\${(width - margin.right).toFixed(1)}" y2="\${y.toFixed(1)}"></line>
-      <text class="chart-axis-label" x="\${margin.left - 10}" y="\${(y + 4).toFixed(1)}" text-anchor="end">\${escapeHtml(chartAxisValue(value))}</text>\`;
+    return `<line class="chart-gridline" x1="${margin.left}" y1="${y.toFixed(1)}" x2="${(width - margin.right).toFixed(1)}" y2="${y.toFixed(1)}"></line>
+      <text class="chart-axis-label" x="${margin.left - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end">${escapeHtml(chartAxisValue(value))}</text>`;
   }).join("");
 
   const bars = expenseByMonth.map((month, monthIndex) => {
@@ -515,7 +515,7 @@ function renderAnnualChart(movements, year) {
       if (!value) return "";
       const segmentHeight = (value / maxValue) * plotHeight;
       y -= segmentHeight;
-      return \`<rect x="\${x.toFixed(1)}" y="\${y.toFixed(1)}" width="\${barWidth.toFixed(1)}" height="\${Math.max(segmentHeight, 0.8).toFixed(1)}" rx="2" fill="\${CHART_COLORS[category]}" aria-label="\${escapeHtml(category)}: \${escapeHtml(money(value))}"></rect>\`;
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${Math.max(segmentHeight, 0.8).toFixed(1)}" rx="2" fill="${CHART_COLORS[category]}" aria-label="${escapeHtml(category)}: ${escapeHtml(money(value))}"></rect>`;
     }).join("");
   }).join("");
 
@@ -523,24 +523,24 @@ function renderAnnualChart(movements, year) {
     x: margin.left + index * groupWidth + groupWidth / 2,
     y: scaleY(value)
   }));
-  const incomePath = incomePoints.map((point, index) => \`\${index ? "L" : "M"} \${point.x.toFixed(1)} \${point.y.toFixed(1)}\`).join(" ");
-  const incomeLine = \`<path d="\${incomePath}" fill="none" stroke="\${INCOME_CHART_COLOR}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>\${incomePoints.map(point => \`<circle cx="\${point.x.toFixed(1)}" cy="\${point.y.toFixed(1)}" r="3.5" fill="#fff" stroke="\${INCOME_CHART_COLOR}" stroke-width="2"></circle>\`).join("")}\`;
+  const incomePath = incomePoints.map((point, index) => `${index ? "L" : "M"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
+  const incomeLine = `<path d="${incomePath}" fill="none" stroke="${INCOME_CHART_COLOR}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>${incomePoints.map(point => `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="3.5" fill="#fff" stroke="${INCOME_CHART_COLOR}" stroke-width="2"></circle>`).join("")}`;
   const labels = monthLabels.map((label, index) =>
-    \`<text class="chart-month-label" x="\${(margin.left + index * groupWidth + groupWidth / 2).toFixed(1)}" y="\${height - 13}" text-anchor="middle">\${label}</text>\`
+    `<text class="chart-month-label" x="${(margin.left + index * groupWidth + groupWidth / 2).toFixed(1)}" y="${height - 13}" text-anchor="middle">${label}</text>`
   ).join("");
 
   const usedCategories = categories.filter(category => expenseByMonth.some(month => month[category] > 0));
   const legend = [
-    \`<span class="chart-legend-item"><i style="--legend-color:\${INCOME_CHART_COLOR}"></i>Ingresos</span>\`,
-    ...usedCategories.map(category => \`<span class="chart-legend-item"><i style="--legend-color:\${CHART_COLORS[category]}"></i>\${escapeHtml(category)}</span>\`)
+    `<span class="chart-legend-item"><i style="--legend-color:${INCOME_CHART_COLOR}"></i>Ingresos</span>`,
+    ...usedCategories.map(category => `<span class="chart-legend-item"><i style="--legend-color:${CHART_COLORS[category]}"></i>${escapeHtml(category)}</span>`)
   ].join("");
 
-  return \`<div class="chart-scroll">
-      <svg class="annual-chart" viewBox="0 0 \${width} \${height}" role="img" aria-label="Evolución mensual de ingresos y gastos por categoría durante \${year}">
-        \${grid}\${bars}\${incomeLine}\${labels}
+  return `<div class="chart-scroll">
+      <svg class="annual-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Evolución mensual de ingresos y gastos por categoría durante ${year}">
+        ${grid}${bars}${incomeLine}${labels}
       </svg>
     </div>
-    <div class="chart-legend">\${legend}</div>\`;
+    <div class="chart-legend">${legend}</div>`;
 }
 
 function renderDonutChart(entries, total) {
@@ -553,29 +553,29 @@ function renderDonutChart(entries, total) {
   let offset = 0;
   const slices = entries.map(entry => {
     const length = circumference * (entry.total / total);
-    const circle = \`<circle cx="100" cy="100" r="\${radius}" fill="none" stroke="\${CHART_COLORS[entry.label] || "#B8B1A5"}" stroke-width="25" stroke-dasharray="\${length.toFixed(2)} \${(circumference - length).toFixed(2)}" stroke-dashoffset="\${(-offset).toFixed(2)}"></circle>\`;
+    const circle = `<circle cx="100" cy="100" r="${radius}" fill="none" stroke="${CHART_COLORS[entry.label] || "#B8B1A5"}" stroke-width="25" stroke-dasharray="${length.toFixed(2)} ${(circumference - length).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"></circle>`;
     offset += length;
     return circle;
   }).join("");
 
   const rows = entries.map(entry => {
     const percent = (entry.total / total) * 100;
-    return \`<div class="distribution-row">
-      <div class="distribution-row-label"><i style="--legend-color:\${CHART_COLORS[entry.label] || "#B8B1A5"}"></i><span>\${escapeHtml(entry.label)}</span></div>
-      <strong>\${amount(entry.total)}</strong>
-      <span class="distribution-percent">\${percent.toLocaleString("es-AR", { maximumFractionDigits: 1 })}%</span>
-    </div>\`;
+    return `<div class="distribution-row">
+      <div class="distribution-row-label"><i style="--legend-color:${CHART_COLORS[entry.label] || "#B8B1A5"}"></i><span>${escapeHtml(entry.label)}</span></div>
+      <strong>${amount(entry.total)}</strong>
+      <span class="distribution-percent">${percent.toLocaleString("es-AR", { maximumFractionDigits: 1 })}%</span>
+    </div>`;
   }).join("");
 
-  return \`<div class="distribution-layout">
+  return `<div class="distribution-layout">
     <svg class="donut-chart" viewBox="0 0 200 200" role="img" aria-label="Distribución de gastos por categoría">
-      <circle cx="100" cy="100" r="\${radius}" fill="none" stroke="#eeeaf3" stroke-width="25"></circle>
-      <g transform="rotate(-90 100 100)">\${slices}</g>
+      <circle cx="100" cy="100" r="${radius}" fill="none" stroke="#eeeaf3" stroke-width="25"></circle>
+      <g transform="rotate(-90 100 100)">${slices}</g>
       <text class="donut-center-label" x="100" y="94" text-anchor="middle">Gastos</text>
-      <text class="donut-center-value" x="100" y="116" text-anchor="middle">\${state.showAmounts ? escapeHtml(money(total)) : "••••••"}</text>
+      <text class="donut-center-value" x="100" y="116" text-anchor="middle">${state.showAmounts ? escapeHtml(money(total)) : "••••••"}</text>
     </svg>
-    <div class="distribution-legend">\${rows}</div>
-  </div>\`;
+    <div class="distribution-legend">${rows}</div>
+  </div>`;
 }
 
 async function renderResumen() {
