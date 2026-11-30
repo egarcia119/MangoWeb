@@ -43,6 +43,7 @@ try {
 
   // Registrar un ingreso.
   await page.getByRole("button", { name: "Ingresos" }).click();
+  await page.getByRole("heading", { name: "Ingresos", level: 1 }).waitFor();
   await page.locator('#movement-form [name="fecha"]').fill(date);
   await page.locator('#movement-form [name="importe"]').fill("250000");
   await page.locator('#movement-form [name="categoria"]').selectOption("Sueldo");
@@ -52,6 +53,7 @@ try {
 
   // Registrar un gasto de Obra y exigir su subcategoría.
   await page.getByRole("button", { name: "Gastos" }).click();
+  await page.getByRole("heading", { name: "Gastos", level: 1 }).waitFor();
   await page.locator('#movement-form [name="fecha"]').fill(date);
   await page.locator('#movement-form [name="importe"]').fill("12500.50");
   await page.locator('#movement-form [name="categoria"]').selectOption("Obra");
@@ -80,6 +82,7 @@ try {
 
   // El acceso desde Inicio debe mostrar ingresos y gastos juntos.
   await page.getByRole("button", { name: "Inicio" }).click();
+  await page.getByRole("heading", { name: "Hola, ¿cómo vienen esos mangos?", level: 1 }).waitFor();
   await page.getByRole("button", { name: "Ver todos" }).click();
   await page.getByRole("heading", { name: "Todos los movimientos" }).waitFor();
   assert.equal(await page.getByText("Ingreso de prueba", { exact: true }).count(), 1);
@@ -102,6 +105,7 @@ try {
 
   // Crear y pagar un gasto recurrente fijo.
   await page.getByRole("button", { name: "Recurrentes" }).click();
+  await page.getByRole("heading", { name: "Pagos recurrentes", level: 1 }).waitFor();
   await page.locator('#recurrent-form [name="nombre"]').fill("Internet de prueba");
   await page.locator('#recurrent-form [name="tipoImporte"]').selectOption("fijo");
   await page.locator('#recurrent-form [name="importe"]').fill("15000");
@@ -117,8 +121,10 @@ try {
 
   // Resumen, respaldo y persistencia tras recargar.
   await page.getByRole("button", { name: "Resumen" }).click();
+  await page.getByRole("heading", { name: "Resumen mensual", level: 1 }).waitFor();
   await page.getByRole("heading", { name: "Resumen mensual" }).waitFor();
   await page.getByRole("button", { name: "Configuración y respaldos" }).click();
+  await page.getByRole("heading", { name: "Configuración y respaldos", level: 1 }).waitFor();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar copia JSON" }).click();
   const download = await downloadPromise;
