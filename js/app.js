@@ -70,7 +70,7 @@ function dateText(value) {
 function monthText(value) {
   const [year, month] = value.split("-").map(Number);
   const label = new Date(year, month - 1, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
-  return label.replace(/^\\p{L}/u, letter => letter.toLocaleUpperCase("es-AR"));
+  return label.charAt(0).toLocaleUpperCase("es-AR") + label.slice(1);
 }
 
 function heading(kicker, title, subtitle) {
