@@ -159,7 +159,7 @@ try {
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Hola, ¿cómo vienen esos mangos?" }).waitFor();
   await page.getByRole("button", { name: "Gastos" }).click();
-  await page.getByRole("heading", { name: "Gastos" }).waitFor();
+  await page.getByRole("heading", { name: "Gastos", exact: true, level: 1 }).waitFor();
   await context.setOffline(false);
 
   assert.deepEqual(pageErrors, [], `Errores JavaScript en la página: ${pageErrors.join("; ")}`);
