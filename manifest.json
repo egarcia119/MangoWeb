@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Mango — Finanzas personales",
+  "short_name": "Mango",
+  "description": "Registro personal de ingresos, gastos y pagos recurrentes.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f7fa",
+  "theme_color": "#7544c8",
+  "icons": [
+    { "src": "./assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
