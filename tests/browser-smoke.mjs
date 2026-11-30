@@ -28,7 +28,7 @@ try {
     await page.locator("#month-picker").evaluate(input => {
       const [year, month] = input.value.split("-").map(Number);
       const label = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1));
-      return label.replace(/^\\p{L}/u, letter => letter.toLocaleUpperCase("es-AR"));
+      return label.charAt(0).toLocaleUpperCase("es-AR") + label.slice(1);
     })
   );
   await page.screenshot({ path: "artifacts/mango-desktop.png", fullPage: true });
