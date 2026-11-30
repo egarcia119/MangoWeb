@@ -564,7 +564,7 @@ function validateBackup(parsed) {
     throw new Error("El archivo no es una copia válida de Mango o tiene una versión no compatible.");
   }
   const validDate = value => {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value || "")) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
     const [year, month, day] = value.split("-").map(Number);
     const date = new Date(Date.UTC(year, month - 1, day));
     return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
@@ -589,7 +589,7 @@ function validateBackup(parsed) {
           throw new Error("Hay una configuración recurrente con datos inválidos.");
         }
       } else if (name === "pendientes") {
-        if (!/^\\d{4}-\\d{2}$/.test(record.periodo || "") || !validDate(record.vencimiento) ||
+        if (!/^\d{4}-\d{2}$/.test(record.periodo || "") || !validDate(record.vencimiento) ||
             !["pendiente", "pagado"].includes(record.estado) || typeof record.recurrenteId !== "string" ||
             (record.importe != null && (!Number.isFinite(Number(record.importe)) || Number(record.importe) <= 0))) {
           throw new Error("Hay un pago pendiente con datos inválidos.");
