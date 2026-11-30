@@ -1,5 +1,5 @@
 import {
-  addRecord, updateRecord, deleteRecord, deleteRecurrent,
+  addRecord, updateRecord, deleteMovement, deleteRecurrent,
   getAllRecords, getAllData, getMovements, payPending,
   replaceAllData, mergeAllData
 } from "./database.js";
@@ -206,7 +206,7 @@ async function ensurePendingForMonth(period) {
       subcategoria: recurrent.subcategoria || "",
       descripcion: recurrent.descripcion || "",
       tipoImporte: recurrent.tipoImporte,
-      importe: recurrent.tipoImporte === "fijo" ? Number(recurrent.importe) : null,
+      importe: recurrent.tipoImporte === "fijo" ? Number(recurrent.importe) : null,\n      importePrevisto: recurrent.tipoImporte === "fijo" ? Number(recurrent.importe) : null,
       vencimiento: clampDueDate(period, recurrent.diaVencimiento),
       estado: "pendiente",
       creadoEn: new Date().toISOString()
@@ -693,7 +693,7 @@ async function handleAction(button) {
   } else if (action === "delete-movement") {
     const type = button.dataset.kind;
     if (!window.confirm("¿Querés eliminar este movimiento? Esta acción no se puede deshacer.")) return;
-    await deleteRecord(type === "gasto" ? "gastos" : "ingresos", id);
+    await deleteMovement(type === "gasto" ? "gastos" : "ingresos", id);
     state.editingMovementId = null;
     toastMessage("Movimiento eliminado.");
     await render();
