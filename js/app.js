@@ -1,4 +1,4 @@
-import { clampDueDate } from "./dates.js";
+import { clampDueDate, isRecurrentActiveInPeriod } from "./dates.js";
 import {
   addRecord, updateRecord, updateMovement, deleteMovement, deleteRecurrent,
   getAllRecords, getAllData, getMovements, payPending,
@@ -188,9 +188,7 @@ async function ensurePendingForMonth(period) {
   const existingIds = new Set(pending.map(item => item.id));
 
   for (const recurrent of recurrents) {
-    if (!recurrent.activo) continue;
-    const activeFrom = recurrent.activoDesde || recurrent.creadoEn?.slice(0, 7);
-    if (activeFrom && period < activeFrom) continue;
+    if (!isRecurrentActiveInPeriod(recurrent, period)) continue;
     const id = `${recurrent.id}::${period}`;
     if (existingIds.has(id)) continue;
 
