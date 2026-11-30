@@ -21,7 +21,8 @@ const state = {
   month: currentMonth(),
   filters: {
     gasto: { desde: "", hasta: "", categoria: "" },
-    ingreso: { desde: "", hasta: "", categoria: "" }
+    ingreso: { desde: "", hasta: "", categoria: "" },
+    todos: { desde: "", hasta: "", categoria: "", tipo: "" }
   },
   editingMovementId: null,
   editingRecurrentId: null,
@@ -88,7 +89,7 @@ function toastMessage(message) {
 
 function updateNav() {
   nav.forEach(button => {
-    const active = button.dataset.view === state.view;
+    const active = button.dataset.view === state.view || (state.view === "historial" && button.dataset.view === "gastos");
     button.classList.toggle("is-active", active);
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
@@ -246,8 +247,44 @@ async function renderHome() {
       <div class="movement-list">${pending.length ? pending.slice(0, 4).map(item => pendingRow(item, true)).join("") : empty("No hay pagos pendientes", "Los pagos pendientes del período aparecen en esta sección.")}</div>
     </section>
     <section class="panel">
-      <div class="section-heading"><h2>Últimos movimientos</h2><button class="text-button" type="button" data-view-link="gastos">Ver gastos</button></div>
+      <div class="section-heading"><h2>Últimos movimientos</h2><button class="text-button" type="button" data-view-link="historial">Ver todos</button></div>
       <div class="movement-list">${recent.length ? recent.map(item => movementRow(item, { masked: !state.showAmounts })).join("") : empty("Todavía no hay movimientos", "Cuando registres un gasto o ingreso, aparecerá acá.")}</div>
+    </section>`;
+}
+
+async function renderAllMovements() {
+  const [gastos, ingresos] = await Promise.all([
+    getAllRecords("gastos"),
+    getAllRecords("ingresos")
+  ]);
+  const filters = state.filters.todos;
+  const categories = [...new Set([...GASTOS, ...INGRESOS])];
+  const items = [
+    ...gastos.map(item => ({ ...item, tipo: "gasto" })),
+    ...ingresos.map(item => ({ ...item, tipo: "ingreso" }))
+  ].sort((a, b) =>
+    String(b.fecha).localeCompare(String(a.fecha)) ||
+    String(b.creadoEn).localeCompare(String(a.creadoEn))
+  );
+  const filtered = items.filter(item =>
+    (!filters.desde || item.fecha >= filters.desde) &&
+    (!filters.hasta || item.fecha <= filters.hasta) &&
+    (!filters.tipo || item.tipo === filters.tipo) &&
+    (!filters.categoria || item.categoria === filters.categoria)
+  );
+
+  screen.innerHTML = `
+    ${heading("Registro completo", "Todos los movimientos", "Consultá y administrá todos tus gastos e ingresos desde un solo lugar.")}
+    <section class="panel">
+      <div class="section-heading"><h2>Historial</h2><span class="movement-meta">${filtered.length} de ${items.length}</span></div>
+      <form id="all-history-filter" class="filter-grid">
+        <div class="field"><label>Desde</label><input name="desde" type="date" value="${escapeHtml(filters.desde)}"></div>
+        <div class="field"><label>Hasta</label><input name="hasta" type="date" value="${escapeHtml(filters.hasta)}"></div>
+        <div class="field"><label>Tipo</label><select name="tipo"><option value="">Todos</option><option value="gasto" ${filters.tipo === "gasto" ? "selected" : ""}>Gastos</option><option value="ingreso" ${filters.tipo === "ingreso" ? "selected" : ""}>Ingresos</option></select></div>
+        <div class="field"><label>Categoría</label><select name="categoria">${categoryOptions(categories, filters.categoria)}</select></div>
+        <div class="filter-actions"><button class="button secondary" type="button" data-action="clear-all-filters">Limpiar</button><button class="button" type="submit">Filtrar</button></div>
+      </form>
+      <div class="movement-list history-list">${movementList(filtered, "todos")}</div>
     </section>`;
 }
 
@@ -464,6 +501,7 @@ async function render() {
     if (state.view === "inicio") await renderHome();
     else if (state.view === "gastos") await renderMovements("gasto");
     else if (state.view === "ingresos") await renderMovements("ingreso");
+    else if (state.view === "historial") await renderAllMovements();
     else if (state.view === "recurrentes") await renderRecurrentes();
     else if (state.view === "resumen") await renderResumen();
     else if (state.view === "configuracion") await renderConfiguracion();
@@ -697,6 +735,9 @@ async function handleAction(button) {
     const type = button.dataset.kind;
     state.filters[type] = { desde: "", hasta: "", categoria: "" };
     await renderMovements(type);
+  } else if (action === "clear-all-filters") {
+    state.filters.todos = { desde: "", hasta: "", categoria: "", tipo: "" };
+    await renderAllMovements();
   } else if (action === "edit-recurrent") {
     state.editingRecurrentId = id;
     state.payingPendingId = null;
@@ -786,7 +827,7 @@ screen.addEventListener("change", event => {
 screen.addEventListener("submit", async event => {
   const form = event.target;
   const formId = form.id;
-  if (!["movement-form", "edit-movement-form", "history-filter", "recurrent-form", "pending-payment-form", "backup-import-form"].includes(formId)) return;
+  if (!["movement-form", "edit-movement-form", "history-filter", "all-history-filter", "recurrent-form", "pending-payment-form", "backup-import-form"].includes(formId)) return;
   event.preventDefault();
 
   const submitButton = form.querySelector('button[type="submit"]');
@@ -810,6 +851,19 @@ screen.addEventListener("submit", async event => {
         throw new Error("La fecha inicial no puede ser posterior a la fecha final.");
       }
       await renderMovements(form.dataset.kind);
+    } else if (formId === "all-history-filter") {
+      const data = new FormData(form);
+      const filters = {
+        desde: String(data.get("desde") || ""),
+        hasta: String(data.get("hasta") || ""),
+        tipo: String(data.get("tipo") || ""),
+        categoria: String(data.get("categoria") || "")
+      };
+      if (filters.desde && filters.hasta && filters.desde > filters.hasta) {
+        throw new Error("La fecha inicial no puede ser posterior a la fecha final.");
+      }
+      state.filters.todos = filters;
+      await renderAllMovements();
     } else if (formId === "recurrent-form") {
       const isEdit = Boolean(form.dataset.id);
       await createRecurrent(form, isEdit);
