@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,26 +20,36 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install test dependencies
+        run: npm install --no-save --no-package-lock fake-indexeddb@6 playwright
       - name: Check JavaScript syntax
         run: |
           node --input-type=module --check < js/app.js
           node --input-type=module --check < js/database.js
           node --input-type=module --check < js/dates.js
           node --check service-worker.js
-      - name: Test IndexedDB transactions and backup operations
+          node --check tests/browser-smoke.mjs
+      - name: Run unit, IndexedDB and PWA checks
+        run: npm test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start static server
         run: |
-          npm install --no-save --no-package-lock fake-indexeddb@6
-          node --experimental-default-type=module tests/database.test.mjs
-      - name: Validate manifest and local file references
-        run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync, existsSync } from 'node:fs';
-          const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
-          if (manifest.name !== 'Mango — Finanzas personales') throw new Error('Unexpected application name');
-          const html = readFileSync('index.html', 'utf8');
-          const refs = [...html.matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map(match => match[1]).filter(path => path.length);
-          for (const path of refs) {
-            if (!existsSync(path)) throw new Error(`Missing local file: ${path}`);
-          }
-          console.log('Manifest and local references are valid.');
-          NODE
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/mango-http.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/mango-http.log
+          exit 1
+      - name: Run Chromium browser test
+        run: node tests/browser-smoke.mjs
+      - name: Upload desktop and mobile screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mango-capturas-de-prueba
+          path: artifacts/*.png
+          if-no-files-found: warn
