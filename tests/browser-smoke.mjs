@@ -24,6 +24,8 @@ try {
   assert.equal((await page.locator(".eyebrow").textContent()).trim(), "Con la plata en orden");
   assert.equal(await page.locator(".eyebrow").evaluate(element => getComputedStyle(element).textTransform), "uppercase");
   assert.equal((await page.locator(".subtitle").textContent()).trim(), "Un vistazo al balance del mes.");
+  assert.equal(await page.locator(".amount-toggle svg").count(), 1);
+  assert.equal(await page.locator(".amount-toggle").getAttribute("aria-label"), "Mostrar importes");
   assert.equal(
     (await page.locator(".month-display").textContent()).trim(),
     await page.locator("#month-picker").evaluate(input => {
@@ -55,6 +57,9 @@ try {
   // Registrar un ingreso.
   await page.getByRole("button", { name: "Ingresos" }).click();
   await page.getByRole("heading", { name: "Ingresos", level: 1 }).waitFor();
+  assert.equal((await page.locator(".subtitle").textContent()).trim(), "Anotá y consultá el dinero que entra.");
+  const incomeCategories = await page.locator('#movement-form [name="categoria"] option').evaluateAll(options => options.slice(1).map(option => option.value));
+  assert.deepEqual(incomeCategories, ["Trabajo independiente", "Sueldo", "Otros"]);
   await page.locator('#movement-form [name="fecha"]').fill(date);
   await page.locator('#movement-form [name="importe"]').fill("250000");
   await page.locator('#movement-form [name="categoria"]').selectOption("Sueldo");
@@ -65,6 +70,8 @@ try {
   // Registrar un gasto de Obra y exigir su subcategoría.
   await page.getByRole("button", { name: "Gastos" }).click();
   await page.getByRole("heading", { name: "Gastos", level: 1 }).waitFor();
+  const expenseCategories = await page.locator('#movement-form [name="categoria"] option').evaluateAll(options => options.slice(1).map(option => option.value));
+  assert.deepEqual(expenseCategories, ["Actividades", "Hogar", "Obra", "Ocio", "Ropa", "Salud", "Servicios", "Transporte", "Víveres", "Otros"]);
   await page.locator('#movement-form [name="fecha"]').fill(date);
   await page.locator('#movement-form [name="importe"]').fill("12500.50");
   await page.locator('#movement-form [name="categoria"]').selectOption("Obra");
@@ -96,6 +103,8 @@ try {
   await page.getByRole("heading", { name: "¿Cómo viene el bolsillo?", level: 1 }).waitFor();
   await page.getByRole("button", { name: "Ver todos" }).click();
   await page.getByRole("heading", { name: "Todos los movimientos" }).waitFor();
+  assert.equal(await page.locator(".bottom-nav .is-active").count(), 0);
+  assert.equal(await page.locator('[data-view="gastos"]').getAttribute("aria-current"), null);
   assert.equal(await page.getByText("Ingreso de prueba", { exact: true }).count(), 1);
   assert.equal(await page.getByText("Materiales de prueba", { exact: true }).count(), 1);
 
@@ -117,6 +126,7 @@ try {
   // Crear y pagar un gasto recurrente fijo.
   await page.getByRole("button", { name: "Recurrentes" }).click();
   await page.getByRole("heading", { name: "Pagos recurrentes", level: 1 }).waitFor();
+  assert.match((await page.locator("#recurrent-month").evaluate(input => input.previousElementSibling?.textContent || input.parentElement.querySelector(".month-display")?.textContent || "")).trim(), /^(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic) \d{4}$/);
   await page.locator('#recurrent-form [name="nombre"]').fill("Internet de prueba");
   await page.locator('#recurrent-form [name="tipoImporte"]').selectOption("fijo");
   await page.locator('#recurrent-form [name="importe"]').fill("15000");
@@ -152,6 +162,10 @@ try {
   await page.getByRole("button", { name: "Resumen" }).click();
   await page.getByRole("heading", { name: "Resumen mensual", level: 1 }).waitFor();
   await page.getByRole("heading", { name: "Resumen mensual" }).waitFor();
+  assert.match((await page.locator("#summary-month").evaluate(input => input.parentElement.querySelector(".month-display")?.textContent || "")).trim(), /^(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic) \d{4}$/);
+  await page.locator(".annual-chart").waitFor();
+  await page.locator(".donut-chart").waitFor();
+  assert.equal(await page.getByRole("heading", { name: "Ingresos por categoría" }).count(), 0);
   await page.getByRole("button", { name: "Configuración y respaldos" }).click();
   await page.getByRole("heading", { name: "Configuración y respaldos", level: 1 }).waitFor();
   const downloadPromise = page.waitForEvent("download");
