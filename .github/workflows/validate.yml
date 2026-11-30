@@ -24,6 +24,10 @@ jobs:
           node --input-type=module --check < js/app.js
           node --input-type=module --check < js/database.js
           node --check service-worker.js
+      - name: Test IndexedDB transactions and backup operations
+        run: |
+          npm install --no-save --no-package-lock fake-indexeddb@6
+          node --experimental-default-type=module tests/database.test.mjs
       - name: Validate manifest and local file references
         run: |
           node --input-type=module <<'NODE'
