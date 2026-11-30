@@ -1,11 +1,12 @@
-const CACHE = "mango-shell-v2";
+const CACHE = "mangoweb-shell-v3";
+const LEGACY_CACHES = ["mango-shell-v2"];
 const FILES = ["./","./index.html","./manifest.json","./css/styles.css","./js/app.js","./js/database.js","./js/dates.js","./assets/icon.svg","./assets/icon-192.png","./assets/icon-512.png"];
 
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
 });
 self.addEventListener("activate",event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("mango-")&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>(key.startsWith("mangoweb-")||LEGACY_CACHES.includes(key))&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
 });
 self.addEventListener("fetch",event=>{
   const request=event.request;
