@@ -113,4 +113,4 @@ for (const name of ["gastos", "ingresos", "recurrentes", "pendientes"]) {
   assert.equal((await getAllRecords(name)).length, 0, `Expected ${name} to be cleared by restore`);
 }
 
-console.log("Database tests passed: atomic payment, edit/delete consistency, recurrent cleanup, deduplicated merge and full restore.");
+assert.equal(clampDueDate("2026-02", 31), "2026-02-28");\nassert.equal(clampDueDate("2024-02", 31), "2024-02-29");\nassert.equal(clampDueDate("2026-04", 31), "2026-04-30");\nassert.equal(clampDueDate("2026-05", 31), "2026-05-31");\n\nconsole.log("Database and due-date tests passed: atomic payment, edit/delete consistency, recurrent cleanup, deduplicated merge and full restore.");
