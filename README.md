@@ -39,23 +39,22 @@ Los registros permanecen en el navegador y dispositivo donde se crean. Borrar lo
 
 ## Validaciones automatizadas
 
-El flujo de GitHub Actions ejecuta Node.js 22 y comprueba:
+El flujo de GitHub Actions está configurado para ejecutar Node.js 22 y comprobar:
 
 - Sintaxis de los módulos JavaScript.
-- Existencia de los recursos locales referenciados desde el HTML.
-- Existencia de los módulos importados por la aplicación.
-- Validez del manifiesto y dimensiones declaradas de los iconos PNG.
-- Existencia de todos los archivos precargados por el Service Worker.
-- Acceso al historial unificado desde la pantalla de inicio.
-- Ajuste de vencimientos para febrero (años bisiestos y no bisiestos), meses de 30 días y diciembre.
+- Existencia de los recursos locales referenciados desde el HTML y los módulos importados.
+- Validez del manifiesto, dimensiones de los iconos PNG y recursos precargados por el Service Worker.
+- Ajuste de vencimientos en febrero (años bisiestos y no bisiestos), meses de 30 días y diciembre.
+- Pruebas con Chromium de navegación, alta de gastos e ingresos, historial unificado, edición, pagos recurrentes, resumen mensual, exportación JSON, persistencia al recargar y navegación sin conexión.
+- Capturas de la pantalla inicial en escritorio y celular, guardadas como artefacto de la ejecución.
 
-Estas pruebas son verificaciones automatizadas de código y recursos. Todavía no equivalen a una prueba interactiva real del navegador: faltan comprobar visualmente la interfaz en computadora y celular, el comportamiento de IndexedDB en uso real y la operación sin conexión después de instalarla.
+El flujo está configurado, pero el resultado debe confirmarse en la pestaña Actions del repositorio. Las pruebas de navegador son una comprobación automatizada; todavía falta una revisión visual humana y comprobar manualmente los casos de restauración e incorporación de copias JSON y la exportación CSV.
 
 ## Estado del desarrollo
 
-Las funciones principales están incorporadas. Se agregó un historial unificado para consultar, filtrar, editar y eliminar gastos e ingresos. También se corrigió la generación retroactiva de pendientes recurrentes y la limpieza de caché del Service Worker.
+Las funciones principales están incorporadas. Se agregó un historial unificado para consultar, filtrar, editar y eliminar gastos e ingresos. También se corrigió la generación de pendientes recurrentes para períodos anteriores a su activación y la limpieza de caché del Service Worker para que solo afecte cachés de Mango.
 
-GitHub Pages todavía no está habilitado. No se considera lista para uso cotidiano hasta completar la revisión interactiva y las pruebas de persistencia y modo sin conexión.
+GitHub Pages todavía no está habilitado. No se considera lista para uso cotidiano hasta verificar el resultado de las pruebas, revisar las capturas y completar los casos manuales pendientes.
 ## Publicación
 
 La aplicación se publicará mediante GitHub Pages una vez finalizadas las verificaciones.
