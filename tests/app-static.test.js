@@ -56,10 +56,12 @@ test("el inicio ofrece acceso al historial unificado", () => {
 
 test("los estilos no dependen de fuentes descargadas desde terceros", () => {
   const css = read("css/styles.css");
-  assert.doesNotMatch(css, /fonts\\.googleapis\\.com|fonts\\.gstatic\\.com|@import\\s+url/i);
+  assert.equal(css.includes("fonts.googleapis.com"), false);
+  assert.equal(css.includes("fonts.gstatic.com"), false);
+  assert.equal(css.includes("@import url("), false);
 });
 
 test("el Service Worker solo elimina cachés identificadas como Mango", () => {
   const worker = read("service-worker.js");
-  assert.match(worker, /key\\.startsWith\\(["']mango-["']\\)/);
+  assert.ok(worker.includes('key.startsWith("mango-")'));
 });
