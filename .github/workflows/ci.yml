@@ -5,6 +5,7 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+  workflow_dispatch:
 
 jobs:
   validar:
@@ -22,14 +23,5 @@ jobs:
           node --check js/database.js
           node --check js/dates.js
           node --check service-worker.js
-      - name: Verificar archivos requeridos por la PWA
-        run: |
-          test -f index.html
-          test -f manifest.json
-          test -f service-worker.js
-          test -f css/styles.css
-          test -f js/app.js
-          test -f js/database.js
-          test -f js/dates.js
-          test -f assets/icon-192.png
-          test -f assets/icon-512.png
+      - name: Ejecutar pruebas automatizadas
+        run: npm test
