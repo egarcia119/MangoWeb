@@ -112,7 +112,25 @@ try {
   await page.locator('#recurrent-form [name="diaVencimiento"]').fill("31");
   await page.locator('#recurrent-form [name="categoria"]').selectOption("Servicios");
   await page.getByRole("button", { name: "Agregar recurrente" }).click();
-  await page.getByText("Internet de prueba", { exact: true }).first().waitFor();
+  await page.waitForTimeout(600);
+  const recurrentSaved = await page.getByText("Internet de prueba", { exact: true }).count();
+  if (!recurrentSaved) {
+    const debug = await page.evaluate(() => ({
+      screenText: document.querySelector("#screen")?.innerText || "",
+      toastText: document.querySelector("#toast")?.textContent || "",
+      fields: {
+        name: document.querySelector('#recurrent-form [name="nombre"]')?.value,
+        type: document.querySelector('#recurrent-form [name="tipoImporte"]')?.value,
+        amount: document.querySelector('#recurrent-form [name="importe"]')?.value,
+        amountRequired: document.querySelector('#recurrent-form [name="importe"]')?.required,
+        dueDay: document.querySelector('#recurrent-form [name="diaVencimiento"]')?.value,
+        category: document.querySelector('#recurrent-form [name="categoria"]')?.value
+      }
+    }));
+    console.log("Recurrent submission diagnostic:", JSON.stringify(debug));
+    await page.screenshot({ path: "artifacts/mango-recurrent-diagnostic.png", fullPage: true });
+    throw new Error("El gasto recurrente no apareció después de guardar.");
+  }
   await page.getByRole("button", { name: "Registrar pago" }).click();
   await page.locator('#pending-payment-form [name="importe"]').fill("15400");
   await page.locator('#pending-payment-form [name="fecha"]').fill(date);
