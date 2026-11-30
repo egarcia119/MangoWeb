@@ -310,7 +310,7 @@ try {
   assert.equal(await page.getByText("Movimiento restaurado", { exact: true }).count(), 1);
   assert.equal(await page.getByText("Ingreso restaurado", { exact: true }).count(), 1);
   assert.equal(await page.getByText("Materiales de prueba", { exact: true }).count(), 0);
-  assert.equal(await page.getByText("Movimiento incorporado", { exact: true }).count(), 0);
+  assert.equal(await page.getByText('Importado, "extra"; lote', { exact: true }).count(), 0);
 
   assert.deepEqual(pageErrors, [], `Errores JavaScript en la página: ${pageErrors.join("; ")}`);
   console.log("Prueba de navegador completada: navegación, movimientos, historial, recurrentes, resumen, respaldo, persistencia y modo sin conexión.");
