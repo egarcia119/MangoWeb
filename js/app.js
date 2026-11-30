@@ -515,7 +515,7 @@ function renderAnnualChart(movements, year) {
       if (!value) return "";
       const segmentHeight = (value / maxValue) * plotHeight;
       y -= segmentHeight;
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${Math.max(segmentHeight, 0.8).toFixed(1)}" rx="2" fill="${CHART_COLORS[category]}" aria-label="${escapeHtml(category)}: ${escapeHtml(money(value))}"></rect>`;
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${Math.max(segmentHeight, 0.8).toFixed(1)}" rx="2" fill="${CHART_COLORS[category]}" aria-label="${escapeHtml(category)}: ${state.showAmounts ? escapeHtml(money(value)) : "importe oculto"}"></rect>`;
     }).join("");
   }).join("");
 
