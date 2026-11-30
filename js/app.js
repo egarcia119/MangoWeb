@@ -69,7 +69,8 @@ function dateText(value) {
 
 function monthText(value) {
   const [year, month] = value.split("-").map(Number);
-  return new Date(year, month - 1, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+  const label = new Date(year, month - 1, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+  return label.replace(/^\\p{L}/u, letter => letter.toLocaleUpperCase("es-AR"));
 }
 
 function heading(kicker, title, subtitle) {
@@ -144,7 +145,7 @@ function movementForm(kind) {
         <div class="field ${expense ? "" : "full-width"}"><label>Categoría</label><select name="categoria" required>${categoryOptions(categories)}</select></div>
         ${expense ? subcategoryField() : ""}
         <div class="field full-width"><label>Descripción <span class="field-hint">(opcional)</span></label><input name="descripcion" type="text" maxlength="120" placeholder="Agregar un detalle"></div>
-        <div class="form-actions"><button class="button" type="submit">Guardar ${expense ? "gasto" : "ingreso"}</button></div>
+        <div class="form-actions"><button class="button" type="submit">Anotar ${expense ? "gasto" : "ingreso"}</button></div>
       </div>
     </form>
   </section>`;
@@ -228,9 +229,9 @@ async function renderHome() {
   const recent = movements.slice(0, 5);
 
   screen.innerHTML = `
-    ${heading("Tu economía cotidiana", "Hola, ¿cómo vienen esos mangos?", "Un vistazo a tus movimientos y al balance del mes.")}
+    ${heading("Con la plata en orden", "¿Cómo viene el bolsillo?", "Un vistazo al balance del mes.")}
     <div class="month-row">
-      <div class="month-control"><label for="month-picker">Período</label><input id="month-picker" type="month" value="${state.month}"></div>
+      <div class="month-control"><label for="month-picker">Período</label><div class="month-picker-wrap"><span class="month-display" aria-hidden="true">${escapeHtml(monthText(state.month))}</span><input id="month-picker" type="month" value="${state.month}" aria-label="Cambiar período"></div></div>
       <button class="amount-toggle" type="button" data-action="toggle-amounts" aria-pressed="${state.showAmounts}">${state.showAmounts ? "Ocultar importes" : "Mostrar importes"}</button>
     </div>
     <section class="metrics-grid" aria-label="Balance del período">
@@ -240,7 +241,7 @@ async function renderHome() {
     </section>
     <div class="quick-actions">
       <button class="button" type="button" data-action="new-expense">+ Anotar gasto</button>
-      <button class="button secondary" type="button" data-action="new-income">+ Registrar ingreso</button>
+      <button class="button secondary" type="button" data-action="new-income">+ Anotar ingreso</button>
     </div>
     <section class="panel">
       <div class="section-heading"><h2>Pagos pendientes</h2><button class="text-button" type="button" data-view-link="recurrentes">Ver recurrentes</button></div>
