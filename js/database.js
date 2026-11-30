@@ -130,6 +130,41 @@ export async function deleteMovement(storeName, id) {
   });
 }
 
+export async function updateMovement(storeName, record) {
+  validateStore(storeName);
+  if (storeName !== "gastos") return updateRecord(storeName, record);
+
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(["gastos", "pendientes"], "readwrite");
+    const expenseStore = tx.objectStore("gastos");
+    const pendingStore = tx.objectStore("pendientes");
+    const oldRequest = expenseStore.get(record.id);
+
+    oldRequest.onsuccess = () => {
+      const oldRecord = oldRequest.result;
+      expenseStore.put(record);
+      if (!oldRecord?.pendienteId) return;
+
+      const pendingRequest = pendingStore.get(oldRecord.pendienteId);
+      pendingRequest.onsuccess = () => {
+        const pending = pendingRequest.result;
+        if (!pending || pending.estado !== "pagado") return;
+        pendingStore.put({
+          ...pending,
+          importe: record.importe,
+          fechaPago: record.fecha,
+          actualizadoEn: new Date().toISOString()
+        });
+      };
+    };
+
+    tx.oncomplete = () => resolve(record.id);
+    tx.onerror = () => reject(tx.error || new Error("No se pudo actualizar el movimiento."));
+    tx.onabort = () => reject(tx.error || new Error("Se canceló la actualización."));
+  });
+}
+
 export async function getAllRecords(storeName) {
   validateStore(storeName);
   const db = await openDatabase();
