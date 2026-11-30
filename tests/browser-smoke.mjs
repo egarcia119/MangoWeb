@@ -59,7 +59,7 @@ try {
   await page.getByRole("heading", { name: "Ingresos", level: 1 }).waitFor();
   assert.equal((await page.locator(".subtitle").textContent()).trim(), "Anotá y consultá el dinero que entra.");
   const incomeCategories = await page.locator('#movement-form [name="categoria"] option').evaluateAll(options => options.slice(1).map(option => option.value));
-  assert.deepEqual(incomeCategories, ["Trabajo independiente", "Sueldo", "Otros"]);
+  assert.deepEqual(incomeCategories, ["Sueldo", "Trabajo independiente", "Otros"]);
   await page.locator('#movement-form [name="fecha"]').fill(date);
   await page.locator('#movement-form [name="importe"]').fill("250000");
   await page.locator('#movement-form [name="categoria"]').selectOption("Sueldo");
@@ -75,6 +75,8 @@ try {
   await page.locator('#movement-form [name="fecha"]').fill(date);
   await page.locator('#movement-form [name="importe"]').fill("12500.50");
   await page.locator('#movement-form [name="categoria"]').selectOption("Obra");
+  const workSubcategories = await page.locator('#movement-form [name="subcategoria"] option').evaluateAll(options => options.slice(1).map(option => option.value));
+  assert.deepEqual(workSubcategories, ["Albañil", "Conducción técnica", "Corralón", "Impuesto", "Instalación", "Otra", "Parquización"]);
   await page.locator('#movement-form [name="subcategoria"]').selectOption("Corralón");
   await page.locator('#movement-form [name="descripcion"]').fill("Materiales de prueba");
   await page.getByRole("button", { name: "Anotar gasto" }).click();
