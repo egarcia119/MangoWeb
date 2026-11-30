@@ -84,6 +84,52 @@ export async function deleteRecord(storeName, id) {
   });
 }
 
+export async function deleteMovement(storeName, id) {
+  validateStore(storeName);
+  if (storeName !== "gastos") return deleteRecord(storeName, id);
+
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(["gastos", "pendientes", "recurrentes"], "readwrite");
+    const expenseStore = tx.objectStore("gastos");
+    const pendingStore = tx.objectStore("pendientes");
+    const recurrentStore = tx.objectStore("recurrentes");
+    const expenseRequest = expenseStore.get(id);
+
+    expenseRequest.onsuccess = () => {
+      const expense = expenseRequest.result;
+      expenseStore.delete(id);
+      if (!expense?.pendienteId) return;
+
+      const pendingRequest = pendingStore.get(expense.pendienteId);
+      pendingRequest.onsuccess = () => {
+        const pending = pendingRequest.result;
+        if (!pending) return;
+
+        const recurrentRequest = recurrentStore.get(pending.recurrenteId);
+        recurrentRequest.onsuccess = () => {
+          if (recurrentRequest.result) {
+            pendingStore.put({
+              ...pending,
+              estado: "pendiente",
+              importe: pending.importePrevisto ?? null,
+              fechaPago: null,
+              pagadoEn: null,
+              movimientoId: null
+            });
+          } else {
+            pendingStore.delete(pending.id);
+          }
+        };
+      };
+    };
+
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error("No se pudo eliminar el movimiento."));
+    tx.onabort = () => reject(tx.error || new Error("Se canceló la eliminación."));
+  });
+}
+
 export async function getAllRecords(storeName) {
   validateStore(storeName);
   const db = await openDatabase();
@@ -129,6 +175,7 @@ export async function payPending(pendingId, payment) {
         ...pending,
         estado: "pagado",
         importe: payment.importe,
+        importePrevisto: pending.importePrevisto ?? pending.importe ?? null,
         pagadoEn: payment.creadoEn,
         fechaPago: payment.fecha,
         movimientoId: payment.id
