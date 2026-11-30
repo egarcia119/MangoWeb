@@ -21,7 +21,8 @@ async function currentDate() {
 try {
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "¿Cómo viene el bolsillo?" }).waitFor();
-  assert.equal((await page.locator(".eyebrow").textContent()).trim(), "CON LA PLATA EN ORDEN");
+  assert.equal((await page.locator(".eyebrow").textContent()).trim(), "Con la plata en orden");
+  assert.equal(await page.locator(".eyebrow").evaluate(element => getComputedStyle(element).textTransform), "uppercase");
   assert.equal((await page.locator(".subtitle").textContent()).trim(), "Un vistazo al balance del mes.");
   assert.equal(
     (await page.locator(".month-display").textContent()).trim(),
