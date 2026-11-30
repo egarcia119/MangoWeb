@@ -64,5 +64,12 @@ test("los estilos no dependen de fuentes descargadas desde terceros", () => {
 test("el Service Worker solo elimina cachés identificadas como Mango", () => {
   const worker = read("service-worker.js");
   assert.ok(worker.includes('key.startsWith("mangoweb-")'));
-  assert.ok(worker.includes('LEGACY_CACHES = ["mango-shell-v2", "mangoweb-shell-v3"]'));
+  assert.ok(worker.includes('LEGACY_CACHES = ["mango-shell-v2", "mangoweb-shell-v3", "mangoweb-shell-v4"]'));
+});
+
+test("la etiqueta de inicio identifica las finanzas del hogar", () => {
+  const html = read("index.html");
+  const manifest = JSON.parse(read("manifest.json"));
+  assert.match(html, /<span class="header-caption">Finanzas del hogar<\/span>/);
+  assert.equal(manifest.name, "Mango — Finanzas del hogar");
 });
