@@ -39,7 +39,7 @@ Los registros permanecen en el navegador y dispositivo donde se crean. Borrar lo
 
 ## Estado del desarrollo
 
-La estructura y las funcionalidades principales están incorporadas en el repositorio. Falta completar la revisión técnica y las pruebas de uso en navegador y celular. GitHub Pages y la instalación se habilitarán después de esas pruebas.
+La estructura y las funcionalidades principales están incorporadas en el repositorio. Las comprobaciones automatizadas de sintaxis, manifiesto, operaciones IndexedDB, restauración, incorporación sin duplicados y vencimientos de fin de mes están pasando en GitHub Actions. Todavía falta la revisión visual e interactiva en navegador y celular. GitHub Pages y la instalación se habilitarán después de esa revisión.
 
 ## Publicación
 
