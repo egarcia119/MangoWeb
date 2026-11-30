@@ -37,10 +37,25 @@ Los vencimientos conservan el día configurado. En meses más cortos se ajustan 
 
 Los registros permanecen en el navegador y dispositivo donde se crean. Borrar los datos del navegador puede eliminarlos; exportá copias JSON periódicas y guardalas fuera del dispositivo. Cada dispositivo mantiene su propia base local. Para trasladar información, exportá una copia e importala manualmente en el otro dispositivo.
 
+## Validaciones automatizadas
+
+El flujo de GitHub Actions ejecuta Node.js 22 y comprueba:
+
+- Sintaxis de los módulos JavaScript.
+- Existencia de los recursos locales referenciados desde el HTML.
+- Existencia de los módulos importados por la aplicación.
+- Validez del manifiesto y dimensiones declaradas de los iconos PNG.
+- Existencia de todos los archivos precargados por el Service Worker.
+- Acceso al historial unificado desde la pantalla de inicio.
+- Ajuste de vencimientos para febrero (años bisiestos y no bisiestos), meses de 30 días y diciembre.
+
+Estas pruebas son verificaciones automatizadas de código y recursos. Todavía no equivalen a una prueba interactiva real del navegador: faltan comprobar visualmente la interfaz en computadora y celular, el comportamiento de IndexedDB en uso real y la operación sin conexión después de instalarla.
+
 ## Estado del desarrollo
 
-La estructura y las funcionalidades principales están incorporadas en el repositorio. Las comprobaciones automatizadas de sintaxis, manifiesto, operaciones IndexedDB, restauración, incorporación sin duplicados y vencimientos de fin de mes están pasando en GitHub Actions. Todavía falta la revisión visual e interactiva en navegador y celular. GitHub Pages y la instalación se habilitarán después de esa revisión.
+Las funciones principales están incorporadas. Se agregó un historial unificado para consultar, filtrar, editar y eliminar gastos e ingresos. También se corrigió la generación retroactiva de pendientes recurrentes y la limpieza de caché del Service Worker.
 
+GitHub Pages todavía no está habilitado. No se considera lista para uso cotidiano hasta completar la revisión interactiva y las pruebas de persistencia y modo sin conexión.
 ## Publicación
 
 La aplicación se publicará mediante GitHub Pages una vez finalizadas las verificaciones.
