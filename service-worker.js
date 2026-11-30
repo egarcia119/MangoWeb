@@ -1,4 +1,4 @@
-const CACHE = "mango-shell-v1";
+const CACHE = "mango-shell-v2";
 const FILES = ["./","./index.html","./manifest.json","./css/styles.css","./js/app.js","./js/database.js","./assets/icon.svg"];
 
 self.addEventListener("install",event=>{
