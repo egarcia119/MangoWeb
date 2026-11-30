@@ -58,7 +58,25 @@ try {
   await page.locator('#movement-form [name="subcategoria"]').selectOption("Corralón");
   await page.locator('#movement-form [name="descripcion"]').fill("Materiales de prueba");
   await page.getByRole("button", { name: "Guardar gasto" }).click();
-  await page.getByText("Materiales de prueba", { exact: true }).waitFor();
+  await page.waitForTimeout(600);
+  const expenseSaved = await page.getByText("Materiales de prueba", { exact: true }).count();
+  if (!expenseSaved) {
+    const debug = await page.evaluate(() => ({
+      screenText: document.querySelector("#screen")?.innerText || "",
+      toastText: document.querySelector("#toast")?.textContent || "",
+      fields: {
+        date: document.querySelector('#movement-form [name="fecha"]')?.value,
+        amount: document.querySelector('#movement-form [name="importe"]')?.value,
+        category: document.querySelector('#movement-form [name="categoria"]')?.value,
+        subcategory: document.querySelector('#movement-form [name="subcategoria"]')?.value,
+        subcategoryRequired: document.querySelector('#movement-form [name="subcategoria"]')?.required,
+        subcategoryHidden: document.querySelector("[data-subcategory-field]")?.hidden
+      }
+    }));
+    console.log("Expense submission diagnostic:", JSON.stringify(debug));
+    await page.screenshot({ path: "artifacts/mango-expense-diagnostic.png", fullPage: true });
+    throw new Error("El gasto de prueba no apareció después de guardar.");
+  }
 
   // El acceso desde Inicio debe mostrar ingresos y gastos juntos.
   await page.getByRole("button", { name: "Inicio" }).click();
