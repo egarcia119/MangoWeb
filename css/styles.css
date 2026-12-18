@@ -209,3 +209,19 @@ h2 { margin-bottom:13px; font:700 17px "Segoe UI",system-ui,sans-serif; }
   .donut-chart { max-width:170px; }
   .distribution-legend { gap:10px; }
 }
+
+
+/* Formularios y listas plegables */
+.collapsible-panel { padding-top:16px; }
+.collapsible-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  cursor:pointer; list-style:none; font-size:16px; font-weight:700;
+}
+.collapsible-heading::-webkit-details-marker { display:none; }
+.collapsible-heading::after {
+  content:"▾"; flex:none; color:var(--violet); font-size:15px;
+  transition:transform .18s ease;
+}
+.collapsible-panel[open] .collapsible-heading { margin-bottom:14px; }
+.collapsible-panel[open] .collapsible-heading::after { transform:rotate(180deg); }
+.collapsible-heading .movement-meta { font-size:12px; font-weight:500; }
