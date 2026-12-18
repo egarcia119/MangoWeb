@@ -58,7 +58,7 @@ try {
   await page.getByRole("button", { name: "Ingresos" }).click();
   await page.getByRole("heading", { name: "Ingresos", level: 1 }).waitFor();
   assert.equal(await page.locator("details.collapsible-panel[open]").count(), 0);
-  assert.equal(await page.locator("details.collapsible-panel summary").innerText(), /Historial de ingresos/);
+  assert.match(await page.locator("details.collapsible-panel summary").innerText(), /Historial de ingresos/);
   assert.equal(await page.locator("#movement-form").count(), 0);
   await page.getByRole("button", { name: "+ Nuevo ingreso" }).click();
   await page.locator("#movement-form").waitFor();
