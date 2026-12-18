@@ -86,6 +86,6 @@ test("formularios y listas recurrentes se muestran plegados inicialmente", () =>
 
 test("los historiales individuales de gastos e ingresos comienzan plegados", () => {
   const app = read("js/app.js");
-  assert.match(app, /<details class="panel collapsible-panel">\\s*<summary class="collapsible-heading"><span>Historial de \\$\\{expense \\? "gastos" : "ingresos"\\}<\\/span>/);
-  assert.match(app, /movementList\\(filtered, kind\\)<\\/div>\\s*<\\/details>/);
+  assert.match(app, /<details class="panel collapsible-panel">\s*<summary class="collapsible-heading"><span>Historial de \\$\\{expense \\? "gastos" : "ingresos"\\}<\\/span>/);
+  assert.match(app, /movementList\\(filtered, kind\\)<\\/div>\s*<\\/details>/);
 });
