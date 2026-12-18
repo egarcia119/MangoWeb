@@ -338,8 +338,8 @@ async function renderMovements(kind) {
     ${heading("Registro", expense ? "Gastos" : "Ingresos", expense ? "Anotá y consultá tus consumos y pagos." : "Anotá y consultá el dinero que entra.")}
     <div class="quick-actions"><button class="button" type="button" data-action="toggle-movement-form">${state.movementFormOpen ? "Cerrar formulario" : expense ? "+ Nuevo gasto" : "+ Nuevo ingreso"}</button></div>
     ${state.movementFormOpen ? movementForm(kind) : ""}
-    <section class="panel">
-      <div class="section-heading"><h2>Historial de ${expense ? "gastos" : "ingresos"}</h2><span class="movement-meta">${filtered.length} de ${items.length}</span></div>
+    <details class="panel collapsible-panel">
+      <summary class="collapsible-heading"><span>Historial de ${expense ? "gastos" : "ingresos"}</span><span class="movement-meta">${filtered.length} de ${items.length}</span></summary>
       <form id="history-filter" data-kind="${kind}" class="filter-grid">
         <div class="field"><label>Desde</label><input name="desde" type="date" value="${escapeHtml(filters.desde)}"></div>
         <div class="field"><label>Hasta</label><input name="hasta" type="date" value="${escapeHtml(filters.hasta)}"></div>
@@ -347,7 +347,7 @@ async function renderMovements(kind) {
         <div class="filter-actions"><button class="button secondary" type="button" data-action="clear-filters" data-kind="${kind}">Limpiar</button><button class="button" type="submit">Filtrar</button></div>
       </form>
       <div class="movement-list history-list">${movementList(filtered, kind)}</div>
-    </section>`;
+    </details>`;
 }
 
 function recurrentForm(record = null) {
