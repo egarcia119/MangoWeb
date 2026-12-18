@@ -26,7 +26,9 @@ const state = {
   },
   editingMovementId: null,
   editingRecurrentId: null,
-  payingPendingId: null
+  payingPendingId: null,
+  movementFormOpen: false,
+  recurrentFormOpen: false
 };
 
 let toastTimer;
@@ -334,7 +336,8 @@ async function renderMovements(kind) {
 
   screen.innerHTML = `
     ${heading("Registro", expense ? "Gastos" : "Ingresos", expense ? "Anotá y consultá tus consumos y pagos." : "Anotá y consultá el dinero que entra.")}
-    ${movementForm(kind)}
+    <div class="quick-actions"><button class="button" type="button" data-action="toggle-movement-form">${state.movementFormOpen ? "Cerrar formulario" : expense ? "+ Nuevo gasto" : "+ Nuevo ingreso"}</button></div>
+    ${state.movementFormOpen ? movementForm(kind) : ""}
     <section class="panel">
       <div class="section-heading"><h2>Historial de ${expense ? "gastos" : "ingresos"}</h2><span class="movement-meta">${filtered.length} de ${items.length}</span></div>
       <form id="history-filter" data-kind="${kind}" class="filter-grid">
@@ -414,17 +417,18 @@ async function renderRecurrentes() {
   screen.innerHTML = `
     ${heading("Organización", "Pagos recurrentes", "Configurá los compromisos que se repiten cada mes.")}
     <div class="month-row"><div class="month-control"><label for="recurrent-month">Período</label><div class="month-picker-wrap"><span class="month-display" aria-hidden="true">${escapeHtml(monthShortText(state.month))}</span><input id="recurrent-month" type="month" value="${state.month}" aria-label="Cambiar período"></div></div></div>
-    ${currentEdit ? recurrentForm(currentEdit) : recurrentForm()}
+    <div class="quick-actions"><button class="button" type="button" data-action="toggle-recurrent-form">${state.recurrentFormOpen || currentEdit ? "Cerrar formulario" : "+ Nuevo recurrente"}</button></div>
+    ${currentEdit ? recurrentForm(currentEdit) : state.recurrentFormOpen ? recurrentForm() : ""}
     ${currentPay ? pendingPaymentForm(currentPay) : ""}
-    <section class="panel">
-      <div class="section-heading"><h2>Pendientes de ${escapeHtml(monthText(state.month))}</h2><span class="movement-meta">${pendings.filter(item => item.estado === "pendiente").length} pendientes</span></div>
+    <details class="panel collapsible-panel" ${currentPay ? "open" : ""}>
+      <summary class="collapsible-heading"><span>Pendientes de ${escapeHtml(monthText(state.month))}</span><span class="movement-meta">${pendings.filter(item => item.estado === "pendiente").length} pendientes · ${pendings.length} en total</span></summary>
       <div class="movement-list">${pendings.length ? pendings.map(item => pendingRow(item)).join("") : empty("No hay pagos para este período", "Al agregar gastos recurrentes, acá aparecerá un pendiente por mes.")}</div>
-    </section>
-    <section class="panel">
-      <div class="section-heading"><h2>Configurados</h2><span class="movement-meta">${active.length} activos</span></div>
+    </details>
+    <details class="panel collapsible-panel">
+      <summary class="collapsible-heading"><span>Configurados</span><span class="movement-meta">${active.length} activos</span></summary>
       <div class="movement-list">${active.length ? active.map(recurrentRow).join("") : empty("Todavía no configuraste pagos", "Podés agregar servicios, cuotas y otros compromisos mensuales.")}</div>
-    </section>
-    ${inactive.length ? `<section class="panel"><h2>Inactivos</h2><div class="movement-list">${inactive.map(recurrentRow).join("")}</div></section>` : ""}
+    </details>
+    ${inactive.length ? `<details class="panel collapsible-panel"><summary class="collapsible-heading"><span>Inactivos</span><span class="movement-meta">${inactive.length}</span></summary><div class="movement-list">${inactive.map(recurrentRow).join("")}</div></details>` : ""}
     <p class="notice">Los pagos pendientes no se suman a los gastos del mes. El gasto se registra recién cuando confirmás el pago. Los cambios en una configuración no modifican períodos que ya fueron generados.</p>`;
 }
 
@@ -661,6 +665,8 @@ function changeView(view) {
   state.editingMovementId = null;
   state.editingRecurrentId = null;
   state.payingPendingId = null;
+  state.movementFormOpen = false;
+  state.recurrentFormOpen = false;
   render();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -857,7 +863,14 @@ async function handleAction(button) {
   const action = button.dataset.action;
   const id = button.dataset.id;
 
-  if (action === "toggle-amounts") {
+  if (action === "toggle-movement-form") {
+    state.movementFormOpen = !state.movementFormOpen;
+    await render();
+  } else if (action === "toggle-recurrent-form") {
+    state.recurrentFormOpen = !state.recurrentFormOpen;
+    if (!state.recurrentFormOpen) state.editingRecurrentId = null;
+    await render();
+  } else if (action === "toggle-amounts") {
     state.showAmounts = !state.showAmounts;
     await render();
   } else if (action === "new-expense") {
@@ -888,10 +901,12 @@ async function handleAction(button) {
     await renderAllMovements();
   } else if (action === "edit-recurrent") {
     state.editingRecurrentId = id;
+    state.recurrentFormOpen = true;
     state.payingPendingId = null;
     await render();
   } else if (action === "cancel-edit-recurrent") {
     state.editingRecurrentId = null;
+    state.recurrentFormOpen = false;
     await render();
   } else if (action === "toggle-recurrent") {
     const all = await getAllRecords("recurrentes");
@@ -990,6 +1005,7 @@ screen.addEventListener("submit", async event => {
     if (formId === "movement-form" || formId === "edit-movement-form") {
       await saveMovement(form, formId === "edit-movement-form");
       state.editingMovementId = null;
+      state.movementFormOpen = false;
       toastMessage(formId === "edit-movement-form" ? "Cambios guardados." : (form.dataset.kind === "gasto" ? "Gasto guardado." : "Ingreso guardado."));
       await render();
     } else if (formId === "history-filter") {
@@ -1021,6 +1037,7 @@ screen.addEventListener("submit", async event => {
       const isEdit = Boolean(form.dataset.id);
       await createRecurrent(form, isEdit);
       state.editingRecurrentId = null;
+      state.recurrentFormOpen = false;
       toastMessage(isEdit ? "Configuración actualizada." : "Gasto recurrente agregado.");
       await render();
     } else if (formId === "pending-payment-form") {
