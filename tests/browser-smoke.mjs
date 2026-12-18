@@ -57,6 +57,9 @@ try {
   // Registrar un ingreso.
   await page.getByRole("button", { name: "Ingresos" }).click();
   await page.getByRole("heading", { name: "Ingresos", level: 1 }).waitFor();
+  assert.equal(await page.locator("#movement-form").count(), 0);
+  await page.getByRole("button", { name: "+ Nuevo ingreso" }).click();
+  await page.locator("#movement-form").waitFor();
   assert.equal((await page.locator(".subtitle").textContent()).trim(), "Anotá y consultá el dinero que entra.");
   const incomeCategories = await page.locator('#movement-form [name="categoria"] option').evaluateAll(options => options.slice(1).map(option => option.value));
   assert.deepEqual(incomeCategories, ["Sueldo", "Trabajo independiente", "Otros"]);
@@ -70,6 +73,9 @@ try {
   // Registrar un gasto de Obra y exigir su subcategoría.
   await page.getByRole("button", { name: "Gastos" }).click();
   await page.getByRole("heading", { name: "Gastos", level: 1 }).waitFor();
+  assert.equal(await page.locator("#movement-form").count(), 0);
+  await page.getByRole("button", { name: "+ Nuevo gasto" }).click();
+  await page.locator("#movement-form").waitFor();
   const expenseCategories = await page.locator('#movement-form [name="categoria"] option').evaluateAll(options => options.slice(1).map(option => option.value));
   assert.deepEqual(expenseCategories, ["Actividades", "Hogar", "Obra", "Ocio", "Ropa", "Salud", "Servicios", "Transporte", "Víveres", "Otros"]);
   await page.locator('#movement-form [name="fecha"]').fill(date);
@@ -128,7 +134,11 @@ try {
   // Crear y pagar un gasto recurrente fijo.
   await page.getByRole("button", { name: "Recurrentes" }).click();
   await page.getByRole("heading", { name: "Pagos recurrentes", level: 1 }).waitFor();
-  assert.match((await page.locator("#recurrent-month").evaluate(input => input.previousElementSibling?.textContent || input.parentElement.querySelector(".month-display")?.textContent || "")).trim(), /^(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic) \d{4}$/);
+  assert.equal(await page.locator("#recurrent-form").count(), 0);
+  assert.equal(await page.locator("details.collapsible-panel[open]").count(), 0);
+  await page.getByRole("button", { name: "+ Nuevo recurrente" }).click();
+  await page.locator("#recurrent-form").waitFor();
+  assert.match(await page.locator("#recurrent-month").evaluate(input => input.previousElementSibling?.textContent || input.parentElement.querySelector(".month-display")?.textContent || "")).trim(), /^(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic) \d{4}$/);
   await page.locator('#recurrent-form [name="nombre"]').fill("Internet de prueba");
   await page.locator('#recurrent-form [name="tipoImporte"]').selectOption("fijo");
   await page.locator('#recurrent-form [name="importe"]').fill("15000");
@@ -154,10 +164,12 @@ try {
     await page.screenshot({ path: "artifacts/mango-recurrent-diagnostic.png", fullPage: true });
     throw new Error("El gasto recurrente no apareció después de guardar.");
   }
+  await page.locator(".collapsible-panel").first().locator("summary").click();
   await page.getByRole("button", { name: "Registrar pago" }).click();
   await page.locator('#pending-payment-form [name="importe"]').fill("15400");
   await page.locator('#pending-payment-form [name="fecha"]').fill(date);
   await page.getByRole("button", { name: "Confirmar pago" }).click();
+  await page.locator(".collapsible-panel").first().locator("summary").click();
   await page.locator(".movement-meta").filter({ hasText: "Pagado" }).waitFor();
 
   // Resumen, respaldo y persistencia tras recargar.
