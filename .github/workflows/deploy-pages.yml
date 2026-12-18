@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -32,6 +33,27 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: .
+
+      - name: Wait for Pages artifact availability
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const maxAttempts = 12;
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+              const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: context.runId
+              });
+              const artifact = data.artifacts.find(item => item.name === "github-pages" && !item.expired);
+              if (artifact) {
+                core.info(`Pages artifact is available (attempt ${attempt}/${maxAttempts}).`);
+                return;
+              }
+              core.info(`Pages artifact not visible yet (attempt ${attempt}/${maxAttempts}); waiting 2.5 seconds.`);
+              await new Promise(resolve => setTimeout(resolve, 2500));
+            }
+            throw new Error("The github-pages artifact was not available after 30 seconds.");
 
       - name: Deploy site
         id: deployment
