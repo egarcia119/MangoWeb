@@ -73,3 +73,13 @@ test("la etiqueta de inicio identifica las finanzas del hogar", () => {
   assert.match(html, /<span class="header-caption">Finanzas del hogar<\/span>/);
   assert.equal(manifest.name, "Mango — Finanzas del hogar");
 });
+
+
+test("formularios y listas recurrentes se muestran plegados inicialmente", () => {
+  const app = read("js/app.js");
+  assert.match(app, /data-action="toggle-movement-form"/);
+  assert.match(app, /data-action="toggle-recurrent-form"/);
+  assert.match(app, /<details class="panel collapsible-panel"/);
+  assert.match(app, /Pendientes de \$\{escapeHtml\(monthText\(state\.month\)\)\}/);
+  assert.match(app, /<span>Configurados<\/span>/);
+});
