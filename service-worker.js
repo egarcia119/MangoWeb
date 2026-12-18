@@ -1,5 +1,5 @@
-const CACHE = "mangoweb-shell-v6";
-const LEGACY_CACHES = ["mango-shell-v2", "mangoweb-shell-v3", "mangoweb-shell-v4", "mangoweb-shell-v5"];
+const CACHE = "mangoweb-shell-v7";
+const LEGACY_CACHES = ["mango-shell-v2", "mangoweb-shell-v3", "mangoweb-shell-v4", "mangoweb-shell-v5", "mangoweb-shell-v6"];
 const FILES = ["./","./index.html","./manifest.json","./css/styles.css","./js/app.js","./js/database.js","./js/dates.js","./assets/icon.svg","./assets/icon-192.png","./assets/icon-512.png"];
 
 self.addEventListener("install",event=>{
