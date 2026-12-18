@@ -70,6 +70,7 @@ try {
   await page.locator('#movement-form [name="categoria"]').selectOption("Sueldo");
   await page.locator('#movement-form [name="descripcion"]').fill("Ingreso de prueba");
   await page.getByRole("button", { name: "Anotar ingreso" }).click();
+  await page.locator("details.collapsible-panel summary").filter({ hasText: "Historial de ingresos" }).click();
   await page.getByText("Ingreso de prueba", { exact: true }).waitFor();
 
   // Registrar un gasto de Obra y exigir su subcategoría.
@@ -91,6 +92,7 @@ try {
   await page.locator('#movement-form [name="descripcion"]').fill("Materiales de prueba");
   await page.getByRole("button", { name: "Anotar gasto" }).click();
   await page.waitForTimeout(600);
+  await page.locator("details.collapsible-panel summary").filter({ hasText: "Historial de gastos" }).click();
   const expenseSaved = await page.getByText("Materiales de prueba", { exact: true }).count();
   if (!expenseSaved) {
     const debug = await page.evaluate(() => ({
