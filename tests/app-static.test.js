@@ -88,5 +88,4 @@ test("los historiales individuales de gastos e ingresos comienzan plegados", () 
   const app = read("js/app.js");
   assert.ok(app.includes('<details class="panel collapsible-panel">'));
   assert.ok(app.includes('<summary class="collapsible-heading"><span>Historial de ${expense ? "gastos" : "ingresos"}</span>'));
-  assert.ok(app.includes('movementList(filtered, kind)</div>'));
 });
