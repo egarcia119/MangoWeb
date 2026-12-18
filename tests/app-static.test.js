@@ -64,7 +64,7 @@ test("los estilos no dependen de fuentes descargadas desde terceros", () => {
 test("el Service Worker solo elimina cachés identificadas como Mango", () => {
   const worker = read("service-worker.js");
   assert.ok(worker.includes('key.startsWith("mangoweb-")'));
-  assert.ok(worker.includes('LEGACY_CACHES = ["mango-shell-v2", "mangoweb-shell-v3", "mangoweb-shell-v4", "mangoweb-shell-v5"]'));
+  assert.ok(worker.includes('LEGACY_CACHES = ["mango-shell-v2", "mangoweb-shell-v3", "mangoweb-shell-v4", "mangoweb-shell-v5", "mangoweb-shell-v6"]'));
 });
 
 test("la etiqueta de inicio identifica las finanzas del hogar", () => {
@@ -82,4 +82,10 @@ test("formularios y listas recurrentes se muestran plegados inicialmente", () =>
   assert.match(app, /<details class="panel collapsible-panel"/);
   assert.match(app, /Pendientes de \$\{escapeHtml\(monthText\(state\.month\)\)\}/);
   assert.match(app, /<span>Configurados<\/span>/);
+});
+
+test("los historiales individuales de gastos e ingresos comienzan plegados", () => {
+  const app = read("js/app.js");
+  assert.match(app, /<details class="panel collapsible-panel">\\s*<summary class="collapsible-heading"><span>Historial de \\$\\{expense \\? "gastos" : "ingresos"\\}<\\/span>/);
+  assert.match(app, /movementList\\(filtered, kind\\)<\\/div>\\s*<\\/details>/);
 });
