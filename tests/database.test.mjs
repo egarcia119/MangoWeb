@@ -120,4 +120,30 @@ assert.equal(clampDueDate("2024-02", 31), "2024-02-29");
 assert.equal(clampDueDate("2026-04", 31), "2026-04-30");
 assert.equal(clampDueDate("2026-05", 31), "2026-05-31");
 
+
+const thirdRecurrent = { ...recurrent, id: "recurrent-3", nombre: "Seguro" };
+const thirdPending = {
+  ...pending,
+  id: "recurrent-3::2026-11",
+  recurrenteId: "recurrent-3",
+  nombre: "Seguro",
+  estado: "pagado",
+  importe: 8900,
+  movimientoId: "expense-paid-preserved"
+};
+const preservedPayment = {
+  ...payment,
+  id: "expense-paid-preserved",
+  recurrenteId: "recurrent-3",
+  pendienteId: thirdPending.id,
+  importe: 8900
+};
+await addRecord("recurrentes", thirdRecurrent);
+await addRecord("pendientes", thirdPending);
+await addRecord("gastos", preservedPayment);
+await deleteRecurrent("recurrent-3");
+assert.equal((await getAllRecords("recurrentes")).some(item => item.id === "recurrent-3"), false);
+assert.equal((await getAllRecords("pendientes")).some(item => item.id === thirdPending.id && item.estado === "pagado"), true);
+assert.equal((await getAllRecords("gastos")).some(item => item.id === preservedPayment.id), true);
+
 console.log("Database and due-date tests passed: atomic payment, edit/delete consistency, recurrent cleanup, deduplicated merge and full restore.");
