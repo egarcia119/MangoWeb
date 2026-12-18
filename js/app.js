@@ -868,6 +868,7 @@ async function handleAction(button) {
     await render();
   } else if (action === "toggle-recurrent-form") {
     state.recurrentFormOpen = !state.recurrentFormOpen;
+    state.payingPendingId = null;
     if (!state.recurrentFormOpen) state.editingRecurrentId = null;
     await render();
   } else if (action === "toggle-amounts") {
@@ -929,6 +930,7 @@ async function handleAction(button) {
     state.view = "recurrentes";
     state.payingPendingId = id;
     state.editingRecurrentId = null;
+    state.recurrentFormOpen = false;
     await render();
   } else if (action === "cancel-pay") {
     state.payingPendingId = null;
