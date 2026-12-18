@@ -1,66 +1,69 @@
 # Mango Web
 
-Aplicación web instalable para llevar las finanzas personales del hogar.
+**Mango — Finanzas del hogar** es una aplicación web instalable (PWA) para registrar y consultar los ingresos, gastos y pagos recurrentes del hogar.
 
-## Enfoque
+## Acceso
+
+Aplicación publicada en GitHub Pages:
+
+https://egarcia119.github.io/MangoWeb/
+
+Se puede abrir desde un navegador y, en dispositivos compatibles, instalar o agregar a la pantalla de inicio.
+
+## Alcance y privacidad
 
 - Aplicación individual, sin cuentas ni inicio de sesión.
-- Interfaz en español (Argentina), importes en ARS y fechas DD/MM/AAAA.
-- Datos guardados localmente en el navegador mediante IndexedDB.
-- Sin conexión con bancos, servidores de datos ni sincronización automática.
-- PWA preparada para uso sin conexión después de la primera carga.
-- Proyecto independiente de la aplicación Android Mango.
+- Interfaz en español (Argentina), importes en pesos argentinos (ARS) y fechas DD/MM/AAAA.
+- Los datos se guardan localmente en IndexedDB, en el navegador y dispositivo donde se utiliza Mango.
+- No hay conexión con bancos, backend financiero ni sincronización automática.
+- Mango no envía los movimientos a GitHub Pages. La publicación entrega únicamente los archivos de la aplicación.
+- Después de la primera carga, el Service Worker permite abrir la aplicación sin conexión.
 
-## Tecnología
+**Importante:** borrar los datos del navegador puede eliminar los movimientos. Cada dispositivo mantiene su propia base local; para trasladar información hay que exportar una copia JSON e importarla manualmente en el otro dispositivo. Se recomienda guardar copias periódicas fuera del teléfono o computadora.
 
-HTML, CSS y JavaScript nativos. No requiere servidor de aplicación, base de datos remota ni dependencias de ejecución.
+## Funcionalidades
 
-## Funcionalidades incorporadas
-
-- Inicio con totales mensuales, disponible, pagos pendientes y últimos cinco movimientos.
-- Registro de gastos e ingresos con sus categorías.
-- Subcategorías de Obra.
-- Historial con filtros por fecha y categoría, edición y eliminación confirmada.
-- Gastos recurrentes fijos o variables, con vencimiento mensual y confirmación de pago.
-- Resumen mensual por categorías y desglose de Obra.
-- Importación y exportación JSON, con restauración o incorporación sin duplicar IDs.
-- Exportación CSV con separador compatible con Excel.
-- Importes ocultos por defecto mediante un control de visibilidad.
+- Inicio con balance mensual, disponible, importes ocultos por defecto, pagos pendientes y últimos cinco movimientos.
+- Registro, edición y eliminación confirmada de gastos e ingresos.
+- Categorías ordenadas alfabéticamente y subcategorías para Obra.
+- Historiales individuales y consulta unificada de movimientos, con filtros.
+- Pagos recurrentes fijos o variables, vencimientos mensuales, activación y desactivación.
+- Registro de pagos pendientes como gastos; los pendientes no se contabilizan hasta confirmar el pago.
+- Resumen con evolución anual de ingresos y gastos, distribución mensual por categorías y detalle de Obra.
+- Exportación de copia completa JSON y de movimientos CSV.
+- Restauración de una copia JSON o incorporación de registros nuevos sin duplicar identificadores.
 
 ## Reglas de datos
 
-Los pagos pendientes no se contabilizan como gastos hasta que se confirma el pago. La confirmación crea el movimiento y actualiza el pendiente en una única transacción local. Los cambios en configuraciones recurrentes no alteran períodos ya generados.
+La confirmación de un pago recurrente crea el gasto y actualiza el pendiente en una única transacción de IndexedDB. Editar o eliminar un gasto vinculado actualiza el pendiente asociado. Los pagos ya registrados se conservan al eliminar una configuración recurrente; los pendientes impagos de esa configuración se eliminan.
 
-Los vencimientos conservan el día configurado. En meses más cortos se ajustan al último día disponible de ese mes, sin modificar la configuración original.
+Los cambios en una configuración recurrente no alteran períodos anteriores. Los vencimientos respetan el día configurado y se ajustan al último día disponible en meses más cortos, sin modificar el día original.
 
-## Datos y respaldos
+La restauración reemplaza las cuatro colecciones locales (gastos, ingresos, recurrentes y pendientes). La incorporación agrega identificadores que todavía no existen y no sobrescribe los registros locales existentes.
 
-Los registros permanecen en el navegador y dispositivo donde se crean. Borrar los datos del navegador puede eliminarlos; exportá copias JSON periódicas y guardalas fuera del dispositivo. Cada dispositivo mantiene su propia base local. Para trasladar información, exportá una copia e importala manualmente en el otro dispositivo.
+## Tecnología
+
+HTML, CSS y JavaScript nativos. IndexedDB para persistencia local y Service Worker para la caché de la PWA. No requiere servidor de aplicación, base de datos remota ni dependencias de ejecución.
 
 ## Validaciones automatizadas
 
-El flujo de GitHub Actions está configurado para ejecutar Node.js 22 y comprobar:
+GitHub Actions ejecuta Node.js 22 y comprueba:
 
-- Sintaxis de los módulos JavaScript.
-- Existencia de los recursos locales referenciados desde el HTML y los módulos importados.
-- Validez del manifiesto, dimensiones de los iconos PNG y recursos precargados por el Service Worker.
-- Ajuste de vencimientos en febrero (años bisiestos y no bisiestos), meses de 30 días y diciembre.
-- Pruebas con Chromium de navegación, alta de gastos e ingresos, historial unificado, edición, pagos recurrentes, resumen mensual, exportación JSON, persistencia al recargar y navegación sin conexión.
-- Capturas de la pantalla inicial en escritorio y celular, guardadas como artefacto de la ejecución.
+- Sintaxis JavaScript y existencia de los recursos locales.
+- Validez del manifiesto, dimensiones de iconos y archivos precargados por el Service Worker.
+- Reglas de vencimientos para febrero (años bisiestos y no bisiestos), meses de 30 y 31 días.
+- Operaciones IndexedDB: pago atómico, edición y eliminación de gastos vinculados, limpieza de recurrentes, conservación de pagos realizados, incorporación sin duplicados y restauración completa.
+- Prueba de navegador con Chromium: navegación, formularios, historiales, movimientos, pagos recurrentes, resumen, exportación e importación JSON, exportación CSV, persistencia y apertura sin conexión.
+- Capturas de escritorio y móvil como artefactos de la ejecución.
 
-El flujo de navegador automatizado también comprueba la exportación JSON, la incorporación sin duplicados, la exportación CSV (incluido el escape de comillas) y la restauración completa de una copia. Las capturas de escritorio y celular se guardan como artefacto de cada ejecución. Las pruebas no sustituyen una comprobación en dispositivos físicos ni una revisión de compatibilidad específica de iOS y Android.
+Las pruebas automatizadas no reemplazan la comprobación manual en dispositivos físicos ni garantizan compatibilidad idéntica en todas las versiones de iOS y Android.
 
-## Estado del desarrollo
+## Desarrollo y publicación
 
-Las funciones principales están incorporadas. Se agregó un historial unificado para consultar, filtrar, editar y eliminar gastos e ingresos. También se corrigió la generación de pendientes recurrentes para períodos anteriores a su activación y la limpieza de caché del Service Worker para que solo afecte cachés de Mango.
+El proyecto se mantiene en la rama `main` del repositorio:
 
-GitHub Pages todavía no está habilitado. No se considera lista para uso cotidiano hasta verificar el resultado de las pruebas, revisar las capturas y completar los casos manuales pendientes.
-## Publicación
+https://github.com/egarcia119/MangoWeb
 
-El sitio se sirve con GitHub Pages desde la raíz del repositorio. El workflow `.github/workflows/deploy-pages.yml` publica automáticamente cada actualización de la rama `main`.
+El workflow `.github/workflows/validate.yml` ejecuta las validaciones en cada actualización. El workflow `.github/workflows/deploy-pages.yml` publica automáticamente los cambios de `main` en GitHub Pages.
 
-URL pública: https://egarcia119.github.io/MangoWeb/
-
-Para usarla, abrí la URL en el navegador. En dispositivos compatibles, usá la opción del navegador para instalar o agregar Mango a la pantalla de inicio. La primera apertura requiere conexión; luego el Service Worker conserva los recursos de la aplicación para el uso sin conexión.
-
-Los movimientos y respaldos siguen siendo locales al navegador/dispositivo. Publicar la aplicación no habilita sincronización entre dispositivos ni envía información financiera a GitHub Pages.
+Para probar una versión recién publicada en una PWA instalada, cerrá Mango completamente y volvé a abrirlo si todavía aparece una versión anterior.
