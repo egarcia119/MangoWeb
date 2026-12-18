@@ -138,7 +138,7 @@ try {
   assert.equal(await page.locator("details.collapsible-panel[open]").count(), 0);
   await page.getByRole("button", { name: "+ Nuevo recurrente" }).click();
   await page.locator("#recurrent-form").waitFor();
-  assert.match(await page.locator("#recurrent-month").evaluate(input => input.previousElementSibling?.textContent || input.parentElement.querySelector(".month-display")?.textContent || "")).trim(), /^(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic) \d{4}$/);
+  assert.match((await page.locator("#recurrent-month").evaluate(input => input.previousElementSibling?.textContent || input.parentElement.querySelector(".month-display")?.textContent || "")).trim(), /^(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Oct|Nov|Dic) \d{4}$/);
   await page.locator('#recurrent-form [name="nombre"]').fill("Internet de prueba");
   await page.locator('#recurrent-form [name="tipoImporte"]').selectOption("fijo");
   await page.locator('#recurrent-form [name="importe"]').fill("15000");
